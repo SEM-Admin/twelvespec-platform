@@ -1,8 +1,10 @@
 # Durable artwork and catalog media — November 22, 2026
 
+**Hosted update — December 4:** this milestone is now deployed to both existing protected previews with migration 016. Actual upload/original/derivative hashes, saved design and synthetic mockup persistence pass through container replacements. [Current hosted receipt](HOSTED_VERIFICATION_2026-12-04.md). Scanning, legacy-file inventory, managed restore and production release remain open. The source measurements below retain their November 22 scope.
+
 This source milestone extends the existing canonical `app.assets` registry and its private PostgreSQL `web_bytes` column. It does not add a storage service, another catalog, another file identity, or a public bucket. Migration `016_durable_asset_bytes.sql` is additive to the existing application schema; original migrations and controlling specification files remain unchanged.
 
-The existing protected runtime remains on `be9f41764f64c43b97379cf52555fd1c39b02943` with migrations 001–015. Its Supabase persistence and synthetic supplier-metering evidence are recorded in [the November 18 receipt](supplier-api/HOSTED_VERIFICATION_2026-11-18.md). This new source and migration have not been deployed. No production application, database, DNS, ASI catalog, supplier order or payment is changed.
+At the November 22 source checkpoint, the protected runtime remained on `be9f41764f64c43b97379cf52555fd1c39b02943` with migrations 001–015, recorded in [the November 18 receipt](supplier-api/HOSTED_VERIFICATION_2026-11-18.md). The December 4 receipt above records the later authorized deployment. No production application, database, DNS, ASI catalog, supplier order or payment is changed.
 
 ## Architecture and reuse
 
@@ -41,6 +43,6 @@ Fresh local verification on November 22 passes **374 backend tests across 50 fil
 
 GAP-003 remains open. Independent malware scanning, retention/deletion rules, aggregate upload quotas/capacity tests, managed backups with a real restore drill, and inventory/recovery of pre-existing local files are not implemented or verified by this milestone. Existing local files are not silently treated as durable. A future object-store adapter must retain the same canonical asset identity and scope, with its own reviewable migration/recovery plan.
 
-The next hosted action is a separately reviewed deployment of this tested source and migration 016 to the two existing protected development previews, followed by original/preview readback and restart verification. There is no new paid service in this implementation; any storage-plan change needs approval. This source does not enable customer production downloads, scan approvals, manufacturing output, live supplier spending, payments or production release. Full V1 acceptance remains open.
+The separately authorized hosted deployment of this source and migration 016, original/preview readback and restart verification completed December 4. There is no new paid service in this implementation; any storage-plan change needs approval. This source does not enable customer production downloads, scan approvals, manufacturing output, live supplier spending, payments or production release. Full V1 acceptance remains open.
 
 Rollback must retain migration 016 and a storage-aware application build. Older filesystem-only code cannot read newly byte-backed Creative/catalog records. Do not remove stored bytes or apply a destructive down migration; keep uploads paused during a deployment rollback and use a forward fix or a previously tested storage-aware image. Existing rows, publication IDs and legacy files are preserved by this migration.

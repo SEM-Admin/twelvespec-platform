@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-12-04T20:16:17.225Z",
+  "status": "PROTECTED_DEVELOPMENT_PREVIEWS_VERIFIED",
+  "scope": "Synthetic isolated development; production and DNS unchanged",
+  "origins": [
+    "https://twelvespec-preview-shop.samantha-4ec.workers.dev",
+    "https://twelvespec-preview-os.samantha-4ec.workers.dev"
+  ],
+  "application": {
+    "source": "c4f53ce51dadde465127db333a0312530a6056bb",
+    "mergedMain": "acc58f083dbe61a79220381a68cdaef5a65db121",
+    "gitTree": "ba6f8986be3cb62fc6d0c7cf93cc87a7db44768e",
+    "pullRequest": 14,
+    "ci": {
+      "pullRequestRun": 47413698074,
+      "approvedImageRun": 47413704885,
+      "backendTests": 392,
+      "backendFiles": 52,
+      "browserJourneys": 29,
+      "builds": 2,
+      "isolatedProductionContainer": "PASSED",
+      "nonroot": true,
+      "externalContainerNetwork": "none"
+    },
+    "artifact": {
+      "id": 15881959843,
+      "zipSha256": "8fef693053a11945a948f909b5a92482bd508dbf42d651b4e55a5abacbcba1d9",
+      "configDigest": "sha256:22bbef13947ff0aea532b7555f783009377bf4db6e72c21fe97052818458b526"
+    }
+  },
+  "cloudflare": {
+    "deploymentId": "9863da04-0971-405d-b200-59be8f04f0ff",
+    "versionId": "54da32e1-4d9c-4424-98f1-0fbb9d69760c",
+    "image": "registry.cloudflare.com/4ec2144c2d67567d5fed301d0db45ea8/twelvespec-preview-runtime@sha256:6a23de299aeb9ec263ec6433ef7c7b809eb281afd37657bcc1dc7c0704a57981",
+    "exports": {
+      "TwelveSpecPreview": {
+        "type": "durable-object",
+        "storage": "sqlite"
+      }
+    },
+    "stableSecretNames": [
+      "ASSET_SIGNING_KEY",
+      "BETTER_AUTH_SECRET",
+      "DATABASE_URL",
+      "TWELVESPEC_DEMO_PASSWORD",
+      "WEBHOOK_SIGNING_KEY"
+    ],
+    "flags": {
+      "PREVIEW_API_ACCOUNT_READS_ENABLED": "true",
+      "PREVIEW_CATALOG_READS_ENABLED": "true",
+      "PREVIEW_DATABASE_ENABLED": "true"
+    },
+    "subdomains": [
+      {
+        "name": "twelvespec-preview-shop",
+        "enabled": true,
+        "previews_enabled": false
+      },
+      {
+        "name": "twelvespec-preview-os",
+        "enabled": true,
+        "previews_enabled": false
+      },
+      {
+        "name": "twelvespec-preview-runtime",
+        "enabled": false,
+        "previews_enabled": false
+      }
+    ],
+    "temporaryTestTokenExists": false,
+    "container": {
+      "id": "ed8bbd2b2969a01275bd6c3ee91245d9a6fa19f53cee3f3777699f77af5af0fb",
+      "name": "twelvespec-synthetic-v3",
+      "startedAt": "2026-12-04T20:09:23.962Z",
+      "state": "running"
+    }
+  },
+  "database": {
+    "orders": 2,
+    "quotes": 2,
+    "project": "mtihnarlkprmyahbxlrl",
+    "products": 41,
+    "requests": 2,
+    "supplier": {
+      "calls": 47,
+      "enabled": false,
+      "cacheHits": 41,
+      "costCeiling": "0.000000",
+      "blockedReceipts": 2,
+      "monthlySpendCap": "0.000000",
+      "chargedMockReservations": 4
+    },
+    "variants": 121,
+    "appTables": 114,
+    "qaSessions": 0,
+    "durableAssets": 5,
+    "pendingOutbox": 0,
+    "migrationCount": 17,
+    "qaAuthAccounts": 0,
+    "completedOutbox": 71,
+    "immutableQcChecks": 2,
+    "publishedProducts": 40,
+    "existingDemoAccounts": 4,
+    "assetIntegrityFailures": 0,
+    "securityAdvisorFindings": 0,
+    "originalRecordsPreserved": true
+  },
+  "hostedChecks": {
+    "shop HTTPS health and anonymous Access protection": {
+      "status": "ok",
+      "synthetic": true
+    },
+    "os HTTPS health and anonymous Access protection": {
+      "status": "ok",
+      "synthetic": true
+    },
+    "customer browser sign in": true,
+    "owner browser sign in": true,
+    "private artwork upload, stripped preview and saved design reload": true,
+    "unrelated workspace membership denied": true,
+    "persisted cart and customer quote request": true,
+    "reviewed quote issuance with private costs excluded": true,
+    "explicit failed QC moves job to rework and withholds completion": true,
+    "explicit passing reinspection permits job completion": true,
+    "reopening preserves both immutable inspections and blocks shipment": true,
+    "preview-only HTTP route never serves original bytes; internal derivative and unauthenticated reads denied": true,
+    "accepted quote becomes order; unreconciled prepayment blocks production": true,
+    "mock payment reconciliation preserves the independent artwork production gate": true,
+    "catalog draft media hidden; reviewed published derivative readable": true,
+    "hosted worker completes queued saved-image mockup; catalog original stays private": true,
+    "restart readback after-worker-image-replacement": true,
+    "restart readback account-reads-off-restart": true,
+    "restart readback original-account-mode-restored": true,
+    "test catalog paused, media revoked and original forty public products preserved": true,
+    "disposable QA sessions and passwords rejected; existing demo credentials preserved": true
+  },
+  "files": {
+    "creativeOriginal": {
+      "id": "e1b3e3bc-67ea-4447-9a0d-ca7e7d6bd00a",
+      "sha256": "6e96bd7c1e75ee0fc7f72bc3e8c559be88ff4f33bdf6138ef92800404b2ea7f0"
+    },
+    "creativePreview": {
+      "sha256": "af6794d3525b78e1ada9785afb6f4269cbc9938ce3d1c8667ae48837e3c92790"
+    },
+    "catalogOriginal": {
+      "sha256": "1bf4f01a5c3803361adef57e31286d5a9abfc25db33e8a0eecc9b2540cb285b1"
+    },
+    "catalogDerivative": {
+      "id": "16b66bdd-ee11-409f-9a33-21ca19f0239f",
+      "sha256": "8b2c1810433444be28c9e655c7ec336c7f42d7b84c444853acb7a6f7e62970b1"
+    },
+    "mockup": {
+      "id": "ece040b6-e23c-4af3-bf2e-40f4cd709df8",
+      "sha256": "da4d03748dd4b2503679bbdd55c9e7c4dcde45cd775ffa6a6a4238984c7a3386",
+      "verification": "MOCKED",
+      "productionReadiness": "BLOCKED"
+    },
+    "postgresOriginalAndDerivativeHashesMatch": true,
+    "legacyFilesInventoried": false
+  },
+  "workflow": {
+    "requestId": "6d546ccf-3e8b-4788-9135-31a68aa946ba",
+    "quoteId": "90d2a999-76ae-4610-983a-1b3bff2adb9e",
+    "syntheticQuoteUsd": "200.00",
+    "acceptedOrderId": "8d617bee-71c4-4d45-9e4c-80b53e828d22",
+    "mockPaymentId": "0599a269-4d4c-4bd6-83ba-0ff1ab4cb390",
+    "qcFixture": {
+      "orderId": "2000c32b-26e2-4ea8-bf3f-289a84a63cb9",
+      "lineId": "029144eb-5c5d-4f67-8f59-b13ff753cbc2",
+      "marker": "SYNTHETIC HOSTED QC 19419bb3",
+      "productId": "79d874e4-0e70-4009-94b0-bbba8b15dde8",
+      "variantId": "a6bfc699-1592-4759-a9d4-684b5c6c767d",
+      "ownerId": "243b4fc9-6da1-444c-b506-7de2f9974f3a",
+      "jobId": "93bcb8e9-6bc2-42a1-8897-aff5ca966bf1"
+    },
+    "qcCheckIds": [
+      "473bd379-1310-4878-aef5-f6eda9438c59",
+      "97f608f5-805c-4bb2-870a-4ef5d3377fd4"
+    ],
+    "qcFixtureIsIsolatedBlankInvoiceOrder": true,
+    "qcUpdateAndDeleteRejected": true,
+    "shipmentBlockedCode": "QC_COMPLETE_REQUIRED",
+    "prepaymentBlockedCode": "PREPAYMENT_NOT_RECONCILED",
+    "artworkBlockedCode": "PRODUCTION_ARTWORK_REQUIRED"
+  },
+  "restartVerification": {
+    "readbacks": [
+      {
+        "at": "2026-12-04T20:07:35.280Z",
+        "label": "after-worker-image-replacement",
+        "hashesRetained": true,
+        "designRetained": true,
+        "orderRetained": true,
+        "qcRetained": true
+      },
+      {
+        "at": "2026-12-04T20:09:04.096Z",
+        "label": "account-reads-off-restart",
+        "hashesRetained": true,
+        "designRetained": true,
+        "orderRetained": true,
+        "qcRetained": true
+      },
+      {
+        "at": "2026-12-04T20:10:05.062Z",
+        "label": "original-account-mode-restored",
+        "hashesRetained": true,
+        "designRetained": true,
+        "orderRetained": true,
+        "qcRetained": true
+      }
+    ],
+    "containerStarts": [
+      "2026-12-04T19:39:48.967Z",
+      "2026-12-04T20:05:52.701Z",
+      "2026-12-04T20:08:24.249Z",
+      "2026-12-04T20:09:23.962Z"
+    ],
+    "flagsRestored": true,
+    "hashesRetained": true
+  },
+  "cleanup": {
+    "qaAuthenticationRowsRemoved": true,
+    "qaOldSessionsRejected": true,
+    "qaPasswordsRejected": true,
+    "qaOwnerMembershipDemotedToStaff": true,
+    "historyIdentitiesRetained": true,
+    "existingDemoCredentialsPreserved": true,
+    "temporaryAccessPolicyDeleted": true,
+    "temporaryAccessTokenDeleted": true,
+    "ownerOnlyApplications": [
+      {
+        "id": "269f269a-8982-4de8-880d-e2f72a05f3c2",
+        "domain": "twelvespec-preview-shop.samantha-4ec.workers.dev",
+        "policyIds": [
+          "406acb95-6442-4a15-927c-2ae7393950dd"
+        ]
+      },
+      {
+        "id": "c4db0ac6-e7ee-46f6-bc2a-310bf37abb54",
+        "domain": "twelvespec-preview-os.samantha-4ec.workers.dev",
+        "policyIds": [
+          "406acb95-6442-4a15-927c-2ae7393950dd"
+        ]
+      }
+    ],
+    "revocation": [
+      {
+        "origin": "https://twelvespec-preview-shop.samantha-4ec.workers.dev",
+        "revokedCredentialHttp": 401,
+        "anonymousHttp": 302
+      },
+      {
+        "origin": "https://twelvespec-preview-os.samantha-4ec.workers.dev",
+        "revokedCredentialHttp": 401,
+        "anonymousHttp": 302
+      }
+    ],
+    "testCatalogProductPaused": true,
+    "localTemporaryCredentialMaterialRemoved": true
+  },
+  "verificationCorrections": {
+    "worker": "Original unscoped queue reads returned zero work under forced RLS; PR14 fixes discovery through existing scoped transactions.",
+    "privacyHarness": "The preview HTTP route has no original-download mode; an added original query parameter must still return only the safe preview, not HTTP 403. Corrected the assertion to compare actual bytes."
+  },
+  "simulated": [
+    "All catalog merchandise and quote/order/QC fixtures",
+    "Synthetic 2D mockup; no manufacturing output",
+    "Mock payment reference and reconciliation; no real settlement",
+    "Existing SAGE mock ledger; unchanged this run"
+  ],
+  "liveSupplierReadsThisRun": 0,
+  "productionChanged": false,
+  "dnsChanged": false,
+  "existingAsiEspQuoteRoutingChanged": false,
+  "fullActiveV1Accepted": false,
+  "originalAcceptanceScenarios": 95,
+  "cmsAcceptanceCases": 80,
+  "registeredModules": 20,
+  "activeModules": 19,
+  "comingSoonPreserved": true,
+  "remainingActivationRequirements": [
+    "Real supplier credentials, entitlements, tariffs, provider paid-query hard stop and licensed curated product/media evidence",
+    "Independent file scanning, retention, aggregate quotas/capacity, legacy-file inventory and managed restore drill",
+    "Production identity/recovery, seller policies, spam protection and notification/review operations",
+    "Verified production/prepress, purchasing, fulfillment/returns and real payment/tax controls",
+    "Remaining original active V1/CMS/CIA acceptance and explicit production deployment authorization"
+  ]
+}

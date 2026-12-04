@@ -1,19 +1,32 @@
 # Visible implementation checklist
 
+December 4 hosted continuation: [current deployment, real browser/restart verification and remaining activation gates](HOSTED_VERIFICATION_2026-12-04.md), [structured receipt](evidence/hosted-preview-2026-12-04.json) and [restricted-worker correction](WORKER_DATABASE_SCOPE.md). This entry supersedes earlier deployment/persistence status below. The original active V1/CMS/CIA and production gates remain open.
+
+- [x] Resume the approved Supabase development project without replacing data; apply migrations 016–017 and verify 114 app-schema tables, 17 migration records and zero security-advisor findings.
+- [x] Deploy PRs #12–13 and the tested worker correction in PR #14 to both existing protected previews, preserving secrets, namespace, static assets, per-account policy and original final flags.
+- [x] Verify actual customer/operator browser flows for private uploads, saved design/proof, safe previews, catalog publication/revocation and the reviewed customer quote workflow.
+- [x] Verify accepted order/mock prepayment and independent artwork blocking, explicit failed/pass/reopened QC, immutable inspection history and blocked shipment.
+- [x] Reproduce and fix unscoped worker queue discovery under forced RLS; verify the restricted-role regression fails before the fix and all 392 backend tests/52 files and 29 CI browser journeys pass afterward.
+- [x] Verify the actual hosted worker completes the queued image-layer mockup and outbox work; verify exact file hashes, saved state and sessions through container replacement and controlled restarts.
+- [x] Pause the temporary test product, disable disposable QA authentication and owner authority, delete temporary Access policy/token and verify 401 revocation plus owner-only 302 redirects.
+- [x] Confirm supplier ledger remains at 47 mock receipts and USD 0 reserved cost; SAGE remains paused with a USD 0 cap; no real supplier read, production or DNS change.
+- [ ] Complete real supplier product/media/cost evidence and current tariff/credit/provider-stop confirmation before a curated real-data pilot.
+- [ ] Complete independent file scanning, retention/quotas/capacity, legacy-file inventory and managed restore; remaining active V1/CMS/CIA and production-release acceptance stays open.
+
 November 22 QC continuation: [explicit inspection controls, traceability and remaining manufacturing requirements](QUALITY_INSPECTION.md). Missing inspections can no longer default to a pass. Results are immutable and bound to the job, operator and revision; completion and shipment validate them again. Full production routing and independent validation remain open.
 
 - [x] Require explicit checks, preserve failed/rework evidence and reject stale/concurrent inspection submissions.
 - [x] Gate job completion and fulfillment on current inspection evidence and existing financial/artwork release requirements.
 - [x] Add audited reinspection for unshipped jobs; preserve shipped/closed history.
 - [x] Pass local backend regression (391 tests / 51 files), focused operator browser workflow, both builds, TypeScript and integrity checks. Require exact-head CI to repeat the complete 29-browser suite and isolated production-container check before integration.
-- [ ] Deploy migrations 016–017 and verify hosted workflows only after deployment authorization.
+- [x] Deploy migrations 016–017 and verify hosted workflows after owner authorization — completed December 4; see the current receipt above.
 
 November 22 source continuation: [durable originals/derivatives, requirements-to-code-to-test mapping and remaining gates](DURABLE_ASSETS.md). New Creative uploads, safe previews, mockups and owned-catalog photos use the existing canonical PostgreSQL asset registry. Generic metadata responses omit file bytes. The storage milestone is merged in [PR #12](https://github.com/SEM-Admin/twelvespec-platform/pull/12) after [both CI jobs passed](https://github.com/SEM-Admin/twelvespec-platform/actions/runs/44999431578); its migration is source/local only pending approved hosted rollout; independent malware scanning, legacy-file migration and production file release remain open.
 
 - [x] Preserve exact private originals and separate safe derivatives in the domain transaction.
 - [x] Verify new-process recovery, failed-transaction rollback, buyer/workspace isolation, immutable identities, checksum failures and legacy filesystem reads with synthetic data.
 - [x] Pass the full local regression: 374 backend tests / 50 files, all 28 browser journeys, TypeScript, both builds and specification/research integrity. Exact-head GitHub CI is required before merge; its receipt belongs on the pull request.
-- [ ] Deploy migration 016 and verify hosted file persistence after authorization.
+- [x] Deploy migration 016 and verify hosted file persistence after authorization — completed December 4 for new byte-backed files.
 - [ ] Activate independent malware scanning, retention/quotas and managed file recovery before production release.
 
 November 18 hosted continuation: [actual deployment, browser verification and remaining gates](supplier-api/HOSTED_VERIFICATION_2026-11-18.md), [machine-readable evidence](supplier-api/evidence/hosted-preview-2026-11-18.json), and [pilot traceability](supplier-api/SAGE_PILOT.md). The owner-approved protected previews now use the isolated Supabase development database: 15 migrations, 114 application + 9 public-schema tables, 40 synthetic products, 120 variants and four demo users. Actual HTTPS customer/operator sign-in, a reviewed $200 synthetic quote, hosted SAGE mock metering/cache/caps, session/data persistence through restart and scoped encrypted-credential recovery pass. Temporary test Access credentials/policy were removed and revocation verified. Application source CI passes 364 backend tests and 27 browser tests plus the isolated production-container acceptance. Real SAGE credentials, current credit/tariff/provider-stop confirmation, supplier media rights and live data remain unverified. Hosted guest inquiry remains disabled by its existing activation gate. No DNS, ASI production site, supplier orders or payments changed; the original full V1 and production-release gates remain open.
@@ -90,7 +103,7 @@ The [gap closure plan](GAP_CLOSURE_PLAN.md), [40-work-package audit](planning/GA
 - [x] Correct Classic Camp Cap artwork for all three synthetic colors; local browser save/proof approval regression passes.
 - [x] Bind color changes after a design save to a new variant-specific project/revision; verified before the November 18 hosted rollout. Production artwork activation remains independently blocked.
 - [x] Activate the approved Supabase development Session pooler with trusted TLS and verify persistent state; November 18 hosted receipt above supersedes the former temporary-database limitation.
-- [ ] Deploy and verify the new durable artwork source milestone. Scoped PostgreSQL credential ciphertext/key recovery is verified for synthetic credentials; real accounts still require secure setup and provider/financial checks.
+- [x] Deploy and verify the durable artwork source milestone — December 4 hosted upload/hash/restart evidence above. Scoped credential recovery remains synthetic evidence; real accounts still require secure setup and provider/financial checks.
 - [ ] Gate B: catalog/configuration/creative/commerce.
 - [ ] Gate C: CRM, estimates/quotes, orders, jobs, POs, fulfillment.
 - [ ] Gate D: finance, stores, BYOB, marketing, automation, analytics.
