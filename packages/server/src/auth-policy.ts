@@ -1,4 +1,11 @@
 import {fail} from '../../kernel/src';
+/** This comes from the process configuration, never a request/forwarding header. */
+export function authApplication(env:Record<string,string|undefined>):'shop'|'os'{
+ const configured=env.TWELVESPEC_APP;
+ if(configured!==undefined){if(configured!=='shop'&&configured!=='os')fail('AUTH_APPLICATION_REQUIRED',503);return configured;}
+ if(env.TWELVESPEC_ENV==='production')fail('AUTH_APPLICATION_REQUIRED',503);
+ return new URL(env.APP_ORIGIN??'http://localhost:3001').port==='3000'?'shop':'os';
+}
 /** Local seed tooling cannot turn public registration on in a live environment. */
 export function passwordAuthPolicy(env:Record<string,string|undefined>){
  const production=env.TWELVESPEC_ENV==='production';

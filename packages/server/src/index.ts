@@ -1,3 +1,4 @@
+import {authApplication} from './auth-policy';
 import {withWebsiteReader} from '../../marketing/src/website/repository';
 import {privateCompanyStore} from '../../stores/src/corporate';
 import {customerSafeObject as safeObject} from './customer-projection';
@@ -17,7 +18,13 @@ const handlers:Record<string,(tx:Parameters<typeof handleCatalog>[0],a:Actor,act
 const customerActions:Record<string,string[]>={commerce:['create','update','archive','submit_request','submit_inquiry','reorder'],sales:['accept_quote'],configuration:['configure','simulate'],creative:['create','upload_asset','save_design_version','request_proof','approve_proof','request_changes','run_preflight','render_mockup','create_brand_kit'],stores:['validate_budget','reserve_budget'],byob:['price_bundle','save_bundle']};
 export function originCheck(req:Request){const origin=req.headers.get('origin');if(!origin||origin!==new URL(process.env.APP_ORIGIN??req.url).origin)fail('INVALID_ORIGIN',403);if(!req.headers.get('content-type')?.startsWith('application/json'))fail('JSON_REQUIRED',415);}
 export function errorResponse(error:unknown){if(error instanceof DomainError)return Response.json({error:error.message,code:error.code},{status:error.status});if(error&&typeof error==='object'&&'code'in error&&['22P02','23503','23505','23514','42501'].includes(String(error.code)))return Response.json({error:'The request conflicts with a scoped record or policy.',code:'DATA_POLICY_CONFLICT'},{status:409});console.error('TwelveSpec request failed (redacted)',error instanceof Error?error.name:'UnknownError');return Response.json({error:'The operation failed. Review the exception queue or retry safely.',code:'INTERNAL_ERROR'},{status:500});}
-export async function sessionGET(){try{const session=await currentActor(await headers());const workspaces=(await pool().query('select w.id,w.tenant_id as "tenantId",w.name,m.role from memberships m join workspaces w on w.id=m.workspace_id and w.tenant_id=m.tenant_id where m.user_id=$1 order by w.name',[session.actor.userId])).rows;return Response.json({...session,workspaces,storefrontUrl:new URL(process.env.SHOP_ORIGIN??'http://localhost:3000').origin},{headers:{'Cache-Control':'no-store'}})}catch(e){return errorResponse(e)}}
+export async function sessionGET(){
+ try{
+  const session=await currentActor(await headers());
+  const workspaces=(await pool().query(`select w.id,w.tenant_id as "tenantId",w.name,m.role from memberships m join workspaces w on w.id=m.workspace_id and w.tenant_id=m.tenant_id where m.user_id=$1 and (not $2::boolean or m.role='customer') order by w.name`,[session.actor.userId,authApplication(process.env)==='shop'])).rows;
+  return Response.json({...session,workspaces,storefrontUrl:new URL(process.env.SHOP_ORIGIN??'http://localhost:3000').origin},{headers:{'Cache-Control':'no-store'}});
+ }catch(e){return errorResponse(e);}
+}
 export async function platformGET(req:Request){try{const {actor}=await currentActor(req.headers);if(actor.role==='customer')fail('STAFF_INTERFACE_REQUIRED',403);const module=new URL(req.url).searchParams.get('module')??'today';if(module==='future')return Response.json({module,tables:{},modules,comingSoon:true});authorize(actor,module);return Response.json(await transaction(actor,async tx=>{const tables:Record<string,unknown>={};for(const t of moduleTables[module]??[]){const rows=await list(tx,actor,t as Table);tables[t]=t==='quotes'?rows.map(row=>({...row,costingInputs:safeLines(row.data.lines).map(line=>({...line,configurationHash:hash(line)}))})):t==='connections'?rows.map(connectionSummary):t==='assets'?rows.filter(isCreativeAsset).map(publicAsset):rows;}
  if(module==='stores'){
   tables.store_buyers=(await tx.query(`select m.user_id as id,u.name||' — '||u.email as title,'ACTIVE' as status,jsonb_build_object('email',u.email) as data from memberships m join "user" u on u.id=m.user_id where m.tenant_id=$1 and m.workspace_id=$2 and m.role='customer' order by u.name,u.email limit 1000`,[actor.tenantId,actor.workspaceId])).rows;
@@ -32,7 +39,7 @@ function publicStore(r:Row){return {id:r.id,title:r.title,status:r.status,data:{
 function publicBundle(r:Row){return {id:r.id,title:r.title,status:r.status,data:{description:r.data.description,synthetic:r.data.synthetic===true}};}
 export async function shopGET(req:Request){try{
  let actor:Actor;try{actor=(await currentActor(req.headers)).actor;}catch(e){
-  if(!(e instanceof DomainError)||e.status!==401)throw e;
+  if(!(e instanceof DomainError)||(e.status!==401&&e.code!=='CUSTOMER_ACCOUNT_REQUIRED'))throw e;
   const scope=publicWorkspace();return Response.json(await withWebsiteReader(scope,async tx=>{
    const rows=(await tx.query("select * from app.products where tenant_id=$1 and workspace_id=$2 and status='PUBLISHED' and coalesce(data->>'visibility','PUBLIC')='PUBLIC' order by title,id limit 1000",[scope.tenantId,scope.workspaceId])).rows as Row[];
    const variants=(await tx.query("select * from app.variants where tenant_id=$1 and workspace_id=$2 and product_id=any($3::uuid[]) order by id",[scope.tenantId,scope.workspaceId,rows.map(r=>r.id)])).rows as Row[];
@@ -58,6 +65,6 @@ export async function catalogSourcesGET(req:Request){try{const {actor}=await cur
 
 export async function catalogImageGET(req:Request,id:string){try{
  let result:{bytes:Buffer;mimeType:string};try{const {actor}=await currentActor(req.headers);result=await transaction(actor,tx=>readCatalogImage(tx,actor,id));}catch(e){
-  if(!(e instanceof DomainError)||e.status!==401)throw e;const scope=publicWorkspace();result=await withWebsiteReader(scope,tx=>readCatalogImage(tx,{...scope,userId:'',role:'customer'},id));
+  if(!(e instanceof DomainError)||(e.status!==401&&e.code!=='CUSTOMER_ACCOUNT_REQUIRED'))throw e;const scope=publicWorkspace();result=await withWebsiteReader(scope,tx=>readCatalogImage(tx,{...scope,userId:'',role:'customer'},id));
  }
  return new Response(new Uint8Array(result.bytes),{headers:{'Content-Type':result.mimeType,'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});}catch(e){return errorResponse(e);}}
