@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 import {z} from 'zod';
 import {companySlug,lockStorePolicy} from './corporate';
+import {saveStoreLogo} from './media';
 import { authorize,create,get,list,update,event,fail,text,number,idempotent,type Actor,type Tx,type Input,type Row } from '../../kernel/src/index';
 export const STORE_TYPES=['CORPORATE_ON_GOING','POPUP','SCHOOL','FUNDRAISER','REDEMPTION','EVENT'] as const;
 function money(value:unknown){try{const d=new Decimal(String(value));if(!d.isFinite()||d.lt(0))fail('INVALID_AMOUNT',400);return d.toFixed(2);}catch{ return fail('INVALID_AMOUNT',400);}}
@@ -26,6 +27,7 @@ async function context(tx:Tx,a:Actor,i:Input,lock=false){
 }
 export async function handleStores(tx:Tx,a:Actor,action:string,i:Input):Promise<unknown>{
  authorize(a,'stores',action);
+ if(action==='save_logo')return saveStoreLogo(tx,a,i);
  if(a.role!=='customer'){
   if(i.storeId)await lockStorePolicy(tx,a,text(i.storeId));
   else if(action==='revoke_member'){const member=await get(tx,a,'store_memberships',i.id);await lockStorePolicy(tx,a,String(member.store_id));}
@@ -52,6 +54,9 @@ export async function handleStores(tx:Tx,a:Actor,action:string,i:Input):Promise<
   const data={assignedBy:a.userId,brandKitId:store.data.brandKitId??null,department:i.department?text(i.department,100):'All departments',...(variantIds?{variantIds}:{})};
   const existing=(await tx.query('select * from app.store_products where tenant_id=$1 and workspace_id=$2 and store_id=$3 and product_id=$4 order by created_at limit 1 for update',[a.tenantId,a.workspaceId,store.id,product.id])).rows[0] as Row|undefined;
   const r=existing?await update(tx,a,'store_products',existing.id,{status:'ACTIVE',data:{...existing.data,...data}}):await create(tx,a,'store_products',{title:product.title,status:'ACTIVE',store_id:store.id,product_id:product.id,data});await event(tx,a,'stores.product_assigned',r.id,{storeId:store.id});return r;
+ }
+ if(action==='remove_product'){
+  staff(a);const assigned=await get(tx,a,'store_products',i.id);await lockStorePolicy(tx,a,String(assigned.store_id));const row=await update(tx,a,'store_products',assigned.id,{status:'ARCHIVED',expectedRevision:number(i.expectedRevision,1)});await event(tx,a,'stores.product_removed',row.id,{storeId:assigned.store_id});return row;
  }
  if(action==='set_budget'){staff(a);const store=await get(tx,a,'stores',i.storeId),userId=text(i.userId),limit=money(i.limit);const existing=(await list(tx,a,'spending_budgets',1000)).find(r=>r.store_id===store.id&&r.data.userId===userId);if(existing&&new Decimal(limit).lt(new Decimal(String(existing.data.spent??0)).plus(String(existing.data.reserved??0))))fail('BUDGET_BELOW_COMMITTED_AMOUNT');const r=existing?await update(tx,a,'spending_budgets',existing.id,{data:{...existing.data,limit}}):await create(tx,a,'spending_budgets',{title:`Budget for ${userId}`,status:'ACTIVE',store_id:store.id,owner_id:userId,data:{userId,limit,spent:'0.00',reserved:'0.00',currency:'USD'}});await event(tx,a,'stores.budget_set',r.id,{limit});return r;}
  if(action==='validate_budget'||action==='reserve_budget'){

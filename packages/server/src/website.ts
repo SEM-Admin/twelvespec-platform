@@ -1,3 +1,4 @@
+import {boundedText} from './bounded-json';
 import {DomainError,DEMO,fail,transaction,type Input} from '../../kernel/src';
 import {currentActor} from './auth';
 import {verifiedAssetBytes} from '../../kernel/src/asset-bytes';
@@ -23,7 +24,7 @@ export async function websitePOST(req:Request){
  try{
   originCheck(req);if(Number(req.headers.get('content-length')??0)>14*1024*1024)fail('REQUEST_TOO_LARGE',413);
   const {actor}=await currentActor(req.headers);if(actor.role==='customer'||actor.role==='staff')fail('WEBSITE_PERMISSION_REQUIRED',403);
-  const raw=await req.text();if(Buffer.byteLength(raw)>14*1024*1024)fail('REQUEST_TOO_LARGE',413);
+  const raw=await boundedText(req,14*1024*1024);
   let body:unknown;try{body=JSON.parse(raw);}catch{return fail('INVALID_JSON',400);}
   if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_COMMAND',400);const command=body as Input;
   if(typeof command.action!=='string'||command.action.length>80||!command.input||typeof command.input!=='object'||Array.isArray(command.input))fail('INVALID_COMMAND',400);

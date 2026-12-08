@@ -7,6 +7,7 @@ export function commercialOrigin(value){
 }
 function origins(env){const parsed=JSON.parse(env.ALLOWED_ORIGINS??'[]');if(!Array.isArray(parsed)||!parsed.length||parsed.length>5)throw Error('COMMERCIAL_HOSTS_REQUIRED');return parsed.map(commercialOrigin);}
 function secure(response,id,mode){const out=new Response(response.body,response);out.headers.set('X-Content-Type-Options','nosniff');out.headers.set('Referrer-Policy','same-origin');out.headers.set('X-Frame-Options','DENY');out.headers.set('X-Request-ID',id);out.headers.set('X-TwelveSpec-Mode',mode);out.headers.set('Cache-Control','private, no-store');return out;}
+function canShowContact(request,env){return env.APPLICATION==='shop'&&env.TWELVESPEC_STOREFRONT_MODE!=='contact-only'&&env.ASSETS&&['GET','HEAD'].includes(request.method)&&new URL(request.url).pathname==='/';}
 /** Separate production entrypoint. Preview protection and origin rules are untouched. */
 export async function commercialGatewayFetch(request,env){
  const id=crypto.randomUUID();
@@ -34,7 +35,9 @@ export async function commercialGatewayFetch(request,env){
   if(env.TWELVESPEC_COMMERCIAL_LIVE_APPROVED!=='1'||env.TWELVESPEC_CUSTOMER_DATA_APPROVED!=='1'||!env.RUNTIME||env.TWELVESPEC_STOREFRONT_MODE!=='quote-pilot')return secure(new Response('The reviewed ordering pilot is not open yet.',{status:503}),id,'launch-gated');
   const forwarded=new Request(request);for(const name of['x-twelvespec-application','x-forwarded-host','x-forwarded-proto','x-twelvespec-release-mode'])forwarded.headers.delete(name);
   forwarded.headers.set('x-twelvespec-application',application);forwarded.headers.set('x-forwarded-host',url.host);forwarded.headers.set('x-forwarded-proto','https');forwarded.headers.set('x-twelvespec-release-mode','quote-pilot');
-  return secure(await env.RUNTIME.fetch(forwarded),id,application==='os'?'protected-os':'quote-pilot');
- }catch{console.error(JSON.stringify({event:'commercial_request_failed',requestId:id}));return secure(new Response('The site needs attention. Please try again shortly.',{status:503}),id,'unavailable');}
+  const response=await env.RUNTIME.fetch(forwarded);
+  if(response.status>=500&&canShowContact(request,env)){await response.body?.cancel();return commercialGatewayFetch(request,{...env,TWELVESPEC_STOREFRONT_MODE:'contact-only'});}
+  return secure(response,id,application==='os'?'protected-os':'quote-pilot');
+ }catch{console.error(JSON.stringify({event:'commercial_request_failed',requestId:id}));if(canShowContact(request,env))return commercialGatewayFetch(request,{...env,TWELVESPEC_STOREFRONT_MODE:'contact-only'});return secure(new Response('The site needs attention. Please try again shortly.',{status:503}),id,'unavailable');}
 }
 export default{fetch:commercialGatewayFetch};

@@ -15,12 +15,10 @@ RUN --mount=type=secret,id=proxy_ca,uid=1000,gid=1000,mode=0400 \
     && npm prune --omit=dev --omit=peer --ignore-scripts --no-audit --no-fund \
     && rm -rf /home/node/.npm .local apps/os/.next/cache apps/shop/.next/cache
 
-# Removing build-only roots also removes optional test peers of Next/Better Auth.
-# Keep compiler/test tooling and intermediate build layers out of the runtime.
-FROM node:24-bookworm-slim AS application
-COPY --from=build --chown=node:node /app /app
-WORKDIR /app
-USER node
+# Installation, compilation and pruning share one RUN layer. Reuse that pruned
+# layer instead of copying it again (VFS builders otherwise duplicate the image).
+# No build-only dependency/cache layer is retained in the final filesystem.
+FROM build AS application
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 TWELVESPEC_ROOT=/app
 EXPOSE 3000 3001
 

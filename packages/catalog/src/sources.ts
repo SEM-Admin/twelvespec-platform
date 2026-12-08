@@ -1,5 +1,6 @@
 import {authorize,create,event,fail,get,hash,idempotent,number,text,type Actor,type Input,type Row,type Tx} from '../../kernel/src';
 import {parse} from 'csv-parse/sync';
+import {commercialEvidence,groupSourceFileRows} from './commercial-source';
 
 const optionalText=(value:unknown,max:number)=>value===undefined||value===null||value===''?'':text(value,max);
 const plain=(value:unknown)=>optionalText(value,20000).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,10000);
@@ -18,7 +19,8 @@ export function normalizeCatalogSource(value:unknown):Input {
  const observedAt=v.observedAt?text(v.observedAt,40):new Date().toISOString();
  if(!Number.isFinite(Date.parse(observedAt))||Date.parse(observedAt)>Date.now()+60000)fail('SOURCE_OBSERVATION_INVALID',400);
  const data={catalogSourceKey:hash({supplier:supplier.toLowerCase(),externalId}),supplier,externalId,title:text(v.title,500),brand:optionalText(v.brand,200),model:optionalText(v.model,200),description:plain(v.description),category,sourceCategory:optionalText(v.sourceCategory,200),sourceEnabled:typeof v.sourceEnabled==='boolean'?v.sourceEnabled:null,sourceUrl:referenceURL(v.sourceUrl),imageUrl:referenceURL(v.imageUrl),environment,observedAt,rightsStatus:'UNREVIEWED',variantCoverage:'UNVERIFIED',pricingCoverage:'UNVERIFIED'};
- return {...data,rawHash:hash({...data,observedAt:undefined})};
+ const evidence=commercialEvidence(v.commercialEvidence),normalized={...data,...(evidence?{commercialEvidence:evidence}:{})};
+ return {...normalized,rawHash:hash({...normalized,observedAt:undefined})};
 }
 
 export async function stageCatalogSources(tx:Tx,a:Actor,input:Input) {
@@ -51,10 +53,10 @@ export async function stageCatalogSourceFile(tx:Tx,a:Actor,input:Input) {
   let count=0;
   try{records=parse(content,{bom:true,columns:(columns:string[])=>{if(columns.length>64||new Set(columns).size!==columns.length||columns.some(c=>!c||c.length>120))fail('SOURCE_CSV_COLUMNS_INVALID',400);return columns;},on_record:(record:Input)=>{if(++count>10000)fail('SOURCE_FILE_ROW_LIMIT',400);return record;},skip_empty_lines:true,max_record_size:65536,relax_column_count:false}) as Input[];}
   catch{fail('SOURCE_CSV_INVALID',400);}
-  records=records.map(r=>({supplier:r.supplier??input.supplier,externalId:r.externalId??r.sourceId??r.styleID??r.sku??r.id,title:r.title??r.name,brand:r.brand??r.brandName,model:r.model??r.styleName??r.mpn,description:r.description,category:['APPAREL','PROMO','PRINT','SIGNAGE','EVENT','PACKAGING','KIT','CUSTOM_MANUFACTURED','SERVICE'].includes(String(r.category))?r.category:null,sourceCategory:r.sourceCategory??r.baseCategory??r.category,sourceUrl:r.sourceUrl,imageUrl:r.imageUrl,environment:r.environment||'PUBLIC_CATALOG',observedAt:r.observedAt}));
+  records=records.map(r=>({supplier:r.supplier??input.supplier,externalId:r.externalId??r.sourceId??r.styleID??r.sku??r.id,title:r.title??r.name,brand:r.brand??r.brandName,model:r.model??r.styleName??r.mpn,description:r.description,category:['APPAREL','PROMO','PRINT','SIGNAGE','EVENT','PACKAGING','KIT','CUSTOM_MANUFACTURED','SERVICE'].includes(String(r.category))?r.category:null,sourceCategory:r.sourceCategory??r.baseCategory??r.category,sourceUrl:r.sourceUrl,imageUrl:r.imageUrl,environment:r.environment||'PUBLIC_CATALOG',observedAt:r.observedAt,commercialEvidence:{manufacturer:r.manufacturer,specifications:r.specifications,decorationRestrictions:r.decorationRestrictions,leadTimeDays:r.leadTimeDays,rows:[{supplierVariantId:r.supplierVariantId??r.variantId,sku:r.variantSku??r.sku,color:r.color,size:r.size,pattern:r.pattern,unitCost:r.unitCost??r.wholesaleCost,msrp:r.msrp,currency:r.currency,minimumQuantity:r.minimumQuantity??r.moq,quantityBreak:r.quantityBreak,inventory:r.inventory}]}}));
  }else return fail('SOURCE_FILE_FORMAT_INVALID',400);
  if(!Array.isArray(records)||!records.length||records.length>10000)fail('SOURCE_FILE_ROW_LIMIT',400);
- records=records.map(normalizeCatalogSource);
+ records=groupSourceFileRows(records.map(normalizeCatalogSource)).map(normalizeCatalogSource);
  let created=0,unchanged=0;
  const fileHash=hash(content);
  for(let i=0;i<records.length;i+=200){const result=await stageCatalogSources(tx,a,{sources:records.slice(i,i+200),idempotencyKey:`source-file-${fileHash}-${i}`});created+=result.created;unchanged+=result.unchanged;}
@@ -95,6 +97,15 @@ export async function createSourceDraft(tx:Tx,a:Actor,input:Input):Promise<Row> 
   fieldOwnership:{title:'TENANT',description:'SOURCE_IMPORTED',brand:'SOURCE_IMPORTED'},sourceRecordId:source.id,sourceEnvironment:s.environment,sourceObservedAt:s.observedAt,
   readiness:'NEEDS_CATALOG_REVIEW',unknownFields:['variants','minimumQuantity','methods','locations','licensedMedia','pricing','availability','delivery']
  }});
+ const evidence=s.commercialEvidence as Input|undefined;
+ if(evidence){
+  const rows=evidence.rows as Input[],seen=new Set<string>();
+  for(const row of rows){
+   if(!row.color||!row.size)continue;const key=JSON.stringify([row.color,row.size]);if(seen.has(key))continue;seen.add(key);
+   await create(tx,a,'variants',{title:`${product.title} · ${row.color} · ${row.size}`,status:'DRAFT',product_id:product.id,data:{color:row.color,size:row.size,hex:null,image:null,partId:row.supplierVariantId,sku:row.sku,pattern:row.pattern,stock:row.inventory,sourceRecordId:source.id,verification:'UNVERIFIED',availability:'REQUEST_QUOTE'}});
+  }
+  await create(tx,a,'supplier_offers',{title:`Imported evidence · ${product.title}`,status:'DRAFT',product_id:product.id,data:{sourceRecordId:source.id,supplier:s.supplier,externalId:s.externalId,observedAt:s.observedAt,sourceEnvironment:s.environment,commercialEvidence:evidence,verification:'UNVERIFIED',pricingUse:'OPERATOR_REVIEW_ONLY'}});
+ }
  await event(tx,a,'catalog.source_draft_created',product.id,{sourceId:source.id,autoPublished:false});
  return product;
 }
