@@ -7,6 +7,10 @@ on:
         description: 'Export the tested runtime image only after preview deployment approval'
         type: boolean
         default: false
+      export_commercial_image:
+        description: 'Export the tested commercial image only after launch deployment approval'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -108,6 +112,16 @@ jobs:
       - name: Export approved preview image
         if: github.event_name == 'workflow_dispatch' && inputs.export_preview_image
         run: docker save twelvespec-container-check | gzip > .local/approved-preview-image.tar.gz
+      - name: Export approved commercial image
+        if: github.event_name == 'workflow_dispatch' && inputs.export_commercial_image
+        run: docker save twelvespec-commercial-gate-check | gzip > .local/approved-commercial-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.export_commercial_image
+        with:
+          name: approved-commercial-image
+          retention-days: 1
+          include-hidden-files: true
+          path: .local/approved-commercial-image.tar.gz
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.export_preview_image
         with:
