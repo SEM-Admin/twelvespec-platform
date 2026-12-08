@@ -49,6 +49,9 @@ jobs:
             .local/commercial-contact-browser.json
             .local/commercial-contact-desktop.png
             .local/commercial-contact-mobile.png
+            .local/company-invitation-browser.json
+            .local/company-invitation-os.png
+            .local/company-invitation-mobile.png
             .local/company-store-browser.json
             .local/company-store-desktop.png
             .local/company-store-mobile.png

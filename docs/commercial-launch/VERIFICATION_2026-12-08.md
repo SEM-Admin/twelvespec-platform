@@ -1,5 +1,7 @@
 # Commercial candidate verification — December 8, 2026
 
+This is the pre-approval source receipt. The owner subsequently approved phase 1 and the contact shop was deployed successfully. See [the hosted phase-1 receipt](HOSTED_PHASE1_2026-12-08.md) for current deployment status. Other activation requirements below remain in force.
+
 Source branch: `build/corporate-commerce-launch-20261208`, based on main `739cd08335d4903d24599e27401c7228caa19a87`. This receipt covers a bounded issue #16 candidate, not acceptance of the complete V1 platform or authorization to sell through live checkout.
 
 ## Implemented and exercised

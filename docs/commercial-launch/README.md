@@ -2,12 +2,14 @@
 
 Controlling launch scope: [issue #16](https://github.com/SEM-Admin/twelvespec-platform/issues/16) and the owner's December 8 priority update. Reuse this repository, both Next.js interfaces, PostgreSQL, existing stores/catalog/media, private CRM/requests and Sales commitments. The first release may be contact-only or a human-reviewed order-request pilot. Full payments, advanced allowances, automatic purchasing, comprehensive catalogs and unrelated platform work do not block this bounded release.
 
+**Phase 1 is live at [shop.twelvespec.com](https://shop.twelvespec.com)** following the owner's explicit approval. It is contact-only. See the [hosted verification receipt](HOSTED_PHASE1_2026-12-08.md); company ordering and the OS/apex cutovers are not activated by this release.
+
 The owner now intends to replace the legacy website. Its restoration is not a launch gate. Preserve existing DNS until the exact deployment/DNS diff is approved, and preserve every email/verification record. Prepare separate Cloudflare production resources; do not relabel or unprotect the development previews. Actual customer names, artwork, supplier costs, credentials, DNS exports and orders stay out of this public repository. Tests use fictitious companies and generated data.
 
 ## Verified starting point
 
 - Main `739cd08335d4903d24599e27401c7228caa19a87`; December 4 hosted receipt proves the approved development database, private byte-backed artwork, explicit QC and corrected worker. This is development evidence, not production approval.
-- The owner domain is now an active full Cloudflare zone. No Worker custom domain is attached. The current OS hostname points to Vercel; its replacement belongs in the explicit DNS approval diff. Private DNS JSON and BIND exports are retained outside Git.
+- The owner domain is an active full Cloudflare zone. Phase 1 added only the approved shop Worker custom domain; all 11 pre-existing records were verified unchanged. The current OS hostname still points to Vercel; its replacement belongs in the separate DNS approval diff. Private DNS JSON and BIND exports are retained outside Git.
 - Existing memberships, assignments and budgets are reused. The candidate replaces the first-12/default-variant program selection with the approved collection, exact variants and department/category/brand filters. Unbound planned-spend claims are removed; automatic allowances remain outside the bounded pilot.
 - The starting `safeLines` implementation dropped store/brand identity. This candidate preserves it, adds scoped parent references and revalidates membership/assignment/window at cart, request, costing, issue and acceptance boundaries.
 - Anonymous catalog/image reads now use the existing anonymous website-reader role; the borrowed development-customer identity is removed. Private product visibility covers both staged and published data, and catalog images use private/no-store responses.
@@ -33,6 +35,7 @@ The owner now intends to replace the legacy website. Its restoration is not a la
 | L14 | Email preservation | Complete current zone export and protected-record fingerprints | Preserve MX/SPF/DKIM/DMARC/verification/sender routes; disclose absent/unverified records without guessing |
 | L15 | Production safety and rollback | Existing auth/RLS/assets, migration history and scoped release gates | Real-data approval, restore evidence, secure credentials, TLS and rollback are explicit before live intake |
 | L16 | Reviewable delivery | Focused PR, local/browser tests, screenshots and deployment bundle | Separate implemented, verified, blocked and out-of-scope status; no architecture-only completion |
+| L17 | Private buyer onboarding | Existing Better Auth credentials/verification and Stores memberships; [operator procedure](COMPANY_ONBOARDING.md) | Native password sign-in, existing-account protection, one-use/race/revocation denial, restricted service-role test and browser request/readback |
 
 ## Sequence
 
@@ -57,9 +60,11 @@ Original V1/CMS/CIA requirements remain tracked separately. They must not be sil
 - [x] Nontechnical OS configuration, approved buyer/product/variant selectors, catalog visibility and revoke controls.
 - [x] Private first-customer draft; every unconfirmed product remains an unpublished candidate.
 - [ ] Approved real logo/artwork, exact authorized assortment and reviewed decorated selling prices. Current browser collection is synthetic.
-- [ ] Secure production account provisioning/onboarding and approved private company users. Password auth is implemented; demo accounts are not production onboarding.
+- [x] Reusable administrator invitations and buyer password setup implemented and verified with synthetic identities; no outbound email.
+- [ ] Production account onboarding activation and approved private company users. Demo identities are not authorized customer accounts.
 - [ ] Approved isolated production database, restricted credentials, verified production-target cold start/recovery and real-data authorization.
-- [ ] Approved actual production deployment, custom-domain TLS/routing, new OS Access application and Vercel cutover.
+- [x] Approved phase-1 contact shop deployed; actual custom-domain HTTPS and original DNS preservation verified.
+- [ ] Separate apex/www cutover, commercial runtime/data activation, new OS Access application and Vercel cutover.
 - [ ] Automatic allowance enforcement/manager automation, live payments and automatic purchasing: outside this first pilot and not activated.
 
 See [deployment boundaries](DEPLOYMENT.md), [exact domain/rollback procedure](DOMAIN_AND_ROLLBACK.md) and the dated verification receipt for current results. Source/test completion does not imply that the new hostnames are deployed or that the complete V1 platform is accepted.

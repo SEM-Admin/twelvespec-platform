@@ -1,3 +1,4 @@
+import {boundedJson} from './bounded-json';
 import {z} from 'zod';
 import {pool,transaction,fail,type Actor} from '../../kernel/src';
 import {defaultInquiryLimits,publicInquirySchema,savePublicInquiry,type InquiryLimits} from '../../crm/src/public-inquiries';
@@ -29,14 +30,6 @@ async function assignee(c:Config):Promise<Actor>{
  if(!member||!['owner','manager','sales'].includes(member.role))fail('PUBLIC_INQUIRY_ASSIGNEE_UNAVAILABLE',503);
  return {tenantId:c.tenantId,workspaceId:c.workspaceId,userId:c.userId,role:member.role};
 }
-/** Stream and stop at the actual byte bound, including chunked/lying Content-Length. */
-async function boundedJson(req:Request){
- const length=req.headers.get('content-length');if(length&&(!/^\d+$/.test(length)||Number(length)>maxBytes))fail('REQUEST_TOO_LARGE',413);
- if(!req.body)fail('INVALID_JSON',400);const reader=req.body.getReader(),chunks:Uint8Array[]=[];let bytes=0;
- try{while(true){const next=await reader.read();if(next.done)break;bytes+=next.value.byteLength;if(bytes>maxBytes){await reader.cancel();fail('REQUEST_TOO_LARGE',413);}chunks.push(next.value);}}
- finally{reader.releaseLock();}
- try{return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;}catch{fail('INVALID_JSON',400);}
-}
 async function verifyChallenge(c:Config,token:string){
  if(c.synthetic){if(token!=='synthetic-local-inquiry')fail('INQUIRY_CHALLENGE_FAILED',403);return;}
  let result:unknown;
@@ -64,7 +57,7 @@ export async function publicInquiryPOST(req:Request){
   // container URL. Compare the browser Origin to the configured public origin.
   const c=config();if(req.headers.get('origin')!==c.origin.origin)fail('INVALID_ORIGIN',403);
   if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')fail('JSON_REQUIRED',415);
-  const parsed=publicInquirySchema.extend({challengeToken:z.string().min(1).max(2048)}).safeParse(await boundedJson(req));
+  const parsed=publicInquirySchema.extend({challengeToken:z.string().min(1).max(2048)}).safeParse(await boundedJson(req,maxBytes));
   if(!parsed.success)fail('INQUIRY_INPUT_INVALID',400);const {challengeToken,...input}=parsed.data;
   if(input.website)fail('INQUIRY_REJECTED',400);
   const actor=await assignee(c);await verifyChallenge(c,challengeToken);

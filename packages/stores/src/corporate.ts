@@ -3,7 +3,7 @@ import {publicProduct} from '../../catalog/src';
 import {storeRestricted} from '../../catalog/src/visibility';
 import type {ConfigLine} from '../../sales/src/line-input';
 
-const reserved=new Set(['api','products','create','cart','account','bundles','stores','coming-soon','catalog','collections','inquiry','login','admin','_next','favicon','robots']);
+const reserved=new Set(['api','products','create','cart','account','bundles','stores','coming-soon','catalog','collections','inquiry','join','login','admin','_next','favicon','robots']);
 export function companySlug(value:unknown){const slug=text(value,80);if(!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)||reserved.has(slug))fail('STORE_SLUG_INVALID',400);return slug;}
 export function storeScope(lines:ConfigLine[]):string|null{
  const scopes=new Set(lines.map(line=>line.storeId??null));if(scopes.size!==1)fail('MIXED_STORE_CART',400);return [...scopes][0] as string|null;
