@@ -13,7 +13,7 @@ export class TwelveSpecCommercial extends DurableObject{
  }
  async start(){
   const container=this.ctx.container;if(!container)throw Error('CONTAINER_BINDING_REQUIRED');
-  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({image:container.images.base,configuration:this.env.DATABASE_URL,auth:this.env.BETTER_AUTH_SECRET,asset:this.env.ASSET_SIGNING_KEY,workspace:this.env.TWELVESPEC_PUBLIC_WORKSPACE_ID,approved:this.env.COMMERCIAL_RUNTIME_APPROVED})));
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({image:container.images.base,configuration:this.env.DATABASE_URL,auth:this.env.BETTER_AUTH_SECRET,asset:this.env.ASSET_SIGNING_KEY,workspace:this.env.TWELVESPEC_PUBLIC_WORKSPACE_ID,project:this.env.TWELVESPEC_PRODUCTION_DATABASE_PROJECT,tenant:this.env.TWELVESPEC_PUBLIC_TENANT_ID,webhook:this.env.WEBHOOK_SIGNING_KEY,shopOrigin:this.env.SHOP_ORIGIN,osOrigin:this.env.OS_ORIGIN,liveApproved:this.env.TWELVESPEC_COMMERCIAL_LIVE_APPROVED,dataApproved:this.env.TWELVESPEC_CUSTOMER_DATA_APPROVED,approved:this.env.COMMERCIAL_RUNTIME_APPROVED})));
   const revision=Array.from(new Uint8Array(bytes),value=>value.toString(16).padStart(2,'0')).join('');
   if(container.running&&await this.ctx.storage.get('commercial_revision')!==revision)await container.destroy('Reviewed commercial configuration changed');
   if(!container.running){
