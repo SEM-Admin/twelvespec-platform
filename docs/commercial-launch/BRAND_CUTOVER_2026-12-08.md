@@ -1,5 +1,7 @@
 # TwelveSpec branding and approved website cutover
 
+Deployment subsequently completed and all three public hostnames were verified. See the [hosted phase-2 receipt](HOSTED_PHASE2_2026-12-08.md). The source preparation and immutable digests below remain the deployment record.
+
 The owner approved the apex/www website cutover on December 8 with the explicit condition “with TwelveSpec Branding.” The contact-only candidate now follows the prior approved [design direction](../website-content-studio/02-design-comparison.md) and its [approval record](../website-content-studio/IMPLEMENTATION.md): white/light gray surfaces, charcoal `#17191B`, vermilion `#FF3F1A`, the existing UI sans stack, and the existing four-part mark and TwelveSpec wordmark. The provisional green contact palette and substitute mark are removed.
 
 The mark/wordmark markup is shared with the existing website footer through a pure React component. Its geometry and typography are preserved. Vermilion buttons have charcoal labels; white ordinary text is not placed on vermilion. Body/control text is increased for legibility. This change adds no catalog, registration, order, supplier or payment capability to the contact site.
