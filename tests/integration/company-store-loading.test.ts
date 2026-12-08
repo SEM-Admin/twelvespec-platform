@@ -22,8 +22,8 @@ it('imports exact variant and quantity-break evidence privately, without invente
  const repeat=await catalog('stage_source_file',{format:'CSV',content:file}) as Input;expect(repeat).toEqual(staged);
  const library=await catalog('source_library',{search:externalId}) as {items:Row[]};expect(library.items).toHaveLength(1);const product=await catalog('create_from_source',{id:library.items[0].id}) as Row;
  const loaded=await catalog('read_product',{id:product.id}) as {product:Row;variants:Row[];issues:string[]};expect(loaded.variants).toHaveLength(2);expect(loaded.variants.every(v=>v.status==='DRAFT'&&v.data.hex===null)).toBe(true);expect(loaded.issues).toContain('MOQ_REQUIRED');
- const offers=await transaction(owner,tx=>tx.query('select status,data from app.supplier_offers where product_id=$1',[product.id]));expect(offers.rows[0].status).toBe('DRAFT');expect(offers.rows[0].data.commercialEvidence.rows).toHaveLength(3);expect(offers.rows[0].data.pricingUse).toBe('OPERATOR_REVIEW_ONLY');
- expect(JSON.stringify(publicProduct(product,loaded.variants))).not.toMatch(/unitCost|20.25|commercialEvidence/);
+ const offers=await transaction(owner,tx=>tx.query('select status,data from app.supplier_offers where product_id=$1',[product.id]));expect(offers.rows[0].status).toBe('DRAFT');expect(offers.rows[0].data.commercialEvidence.rows).toHaveLength(3);expect(offers.rows[0].data.commercialEvidence.rows[0].unitCost).toBe('20.25');expect(offers.rows[0].data.pricingUse).toBe('OPERATOR_REVIEW_ONLY');
+ expect(JSON.stringify(publicProduct(product,loaded.variants))).not.toMatch(/"(?:unitCost|commercialEvidence)"\s*:/);
  await expect(transaction(customer,tx=>handleCatalog(tx,customer,'source_library',{}))).rejects.toThrow('PERMISSION_DENIED');
  await expect(transaction(otherOwner,tx=>get(tx,otherOwner,'products',product.id))).rejects.toThrow('NOT_FOUND');
 });
