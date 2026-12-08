@@ -55,17 +55,10 @@ it("A39 restores complete scoped data, CIA citations and typed binary fields int
         retentionUntil: new Date(Date.now() + 172800000).toISOString(),
         parserVersion: "fixture/1",
       });
-    const product = (
-      await tx.query(
-        "select id,revision from app.products where status='PUBLISHED' order by id limit 1",
-      )
-    ).rows[0];
-    const variant = (
-      await tx.query(
-        "select id,revision from app.variants where product_id=$1 and status<>'ARCHIVED' order by id limit 1",
-        [product.id],
-      )
-    ).rows[0];
+    // Other tests intentionally create incomplete publications. Recovery must
+    // verify its own complete reference graph regardless of file/UUID order.
+    const product=await create(tx,owner,'products',{title:'SYNTHETIC restore product',status:'PUBLISHED',data:{synthetic:true,category:'PROMO',minimumQuantity:1,methods:['none'],locations:['front']}});
+    const variant=await create(tx,owner,'variants',{title:'SYNTHETIC restore variant',status:'ACTIVE',product_id:product.id,data:{color:'Navy',size:'One size',hex:'#123456'}});
     await recordPriceObservation(tx, owner, {
       sourceId: source.id,
       observationKey: crypto.randomUUID(),
