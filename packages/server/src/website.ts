@@ -9,7 +9,7 @@ import {publicCatalogPage,readPublishedWebsite,withWebsiteReader,type WebsiteIde
 export const privateWebsiteHeaders={'Cache-Control':'private, no-store','Vary':'Cookie, x-workspace-id','X-Robots-Tag':'noindex, nofollow'};
 export async function websiteIdentity(headers:Headers):Promise<WebsiteIdentity>{
  try{const {actor}=await currentActor(headers);return {tenantId:actor.tenantId,workspaceId:actor.workspaceId,userId:actor.userId};}
- catch(e){if(!(e instanceof DomainError)||e.status!==401)throw e;return publicWorkspace();}
+ catch(e){if(!(e instanceof DomainError)||(e.status!==401&&e.code!=='CUSTOMER_ACCOUNT_REQUIRED'))throw e;return publicWorkspace();}
 }
 export async function websiteGET(req:Request){
  try{
