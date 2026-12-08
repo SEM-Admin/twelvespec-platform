@@ -57,6 +57,7 @@ jobs:
             .local/company-store-mobile.png
             .local/company-request-receipt.png
             .local/company-request-os.png
+            .local/phase2-ordering/screenshots/*.png
             .local/quote-first-guest.png
             .local/quote-first-crm.png
             .local/decoration-guidance.png

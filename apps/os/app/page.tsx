@@ -1,2 +1,3 @@
 import Workspace from '../components/workspace';
-export default function Page(){return <Workspace module="today"/>}
+import {connection} from 'next/server';
+export default async function Page(){await connection();return <Workspace module="today" commercial={process.env.TWELVESPEC_ENV==='production'}/>}

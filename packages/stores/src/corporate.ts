@@ -50,7 +50,7 @@ export async function privateCompanyStore(tx:Tx,a:Actor,slugValue:unknown){
  const variants=(await tx.query("select * from app.variants where tenant_id=$1 and workspace_id=$2 and product_id=any($3::uuid[]) and status<>'ARCHIVED' order by title,id",[a.tenantId,a.workspaceId,productIds])).rows as Row[];
  const brand=store.data.branding&&typeof store.data.branding==='object'?store.data.branding as Input:{};
  const color=typeof brand.color==='string'&&/^#[a-f0-9]{6}$/i.test(brand.color)?brand.color:'#233b30';
- return {store:{id:store.id,title:store.title,slug,brandKitId:store.data.brandKitId??null,description:String(store.data.description??''),branding:{color,headline:String(brand.headline??'Your team. Your collection.')},ordering:'HUMAN_REVIEWED_REQUEST',synthetic:store.data.synthetic===true},products:products.map((row):Input=>{
+ return {store:{id:store.id,title:store.title,slug,brandKitId:store.data.brandKitId??null,description:String(store.data.description??''),logoUrl:store.logo_asset_id?`/api/company-store/logo?storeId=${store.id}`:null,branding:{color,headline:String(brand.headline??'Your team. Your collection.')},ordering:'HUMAN_REVIEWED_REQUEST',synthetic:store.data.synthetic===true},products:products.map((row):Input=>{
   const assignment=assignments.find(item=>item.product_id===row.id)!,view=publicProduct(row,variants.filter(item=>item.product_id===row.id));
   if(Array.isArray(assignment.data.variantIds))view.variants=(view.variants as Input[]).filter(item=>(assignment.data.variantIds as unknown[]).includes(item.id));
   return {...view,department:String(assignment.data.department??'All departments'),priceLabel:'Reviewed quote required'};

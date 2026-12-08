@@ -8,6 +8,17 @@ const folder=(a:Actor)=>resolve(process.env.TWELVESPEC_ROOT??process.cwd(),'.loc
 export async function saveCatalogImage(tx:Tx,a:Actor,input:Input){
  const product=await get(tx,a,'products',input.productId);
  if(product.status==='ARCHIVED')fail('ARCHIVED_PRODUCT_READ_ONLY');
+ let variantId:string|undefined;if(input.variantId){const variant=await get(tx,a,'variants',input.variantId);if(variant.product_id!==product.id)fail('VARIANT_PRODUCT_MISMATCH');variantId=variant.id;}
+ const {bytes,derivative,mimeType}=await prepareCatalogRaster(input);
+ const title=text(input.fileName??'Reviewed catalog photo',200),rights={rightsConfirmedBy:a.userId,rightsConfirmedAt:new Date().toISOString(),synthetic:product.data.synthetic===true};
+ const original=await createStoredAsset(tx,a,{title,status:'PRIVATE_ORIGINAL',product_id:product.id,...(variantId?{variant_id:variantId}:{}),data:{kind:'CATALOG_ORIGINAL',mimeType,private:true,...rights}},bytes);
+ const asset=await createStoredAsset(tx,a,{title,status:'PRIVATE_DRAFT',product_id:product.id,...(variantId?{variant_id:variantId}:{}),original_asset_id:original.id,data:{kind:'CATALOG_DERIVATIVE',mimeType:'image/webp',originalMetadataRemoved:true,...rights}},derivative);
+ await event(tx,a,'catalog.image_staged',asset.id,{productId:product.id,publicationStatus:'PRIVATE_DRAFT'});
+ return {id:asset.id,imagePath:`/api/catalog/images/${asset.id}`,publicationStatus:'PRIVATE_DRAFT'};
+}
+
+/** Shared bounded raster preparation; domain callers must bind and authorize its assets. */
+export async function prepareCatalogRaster(input:Input){
  if(input.rightsConfirmed!==true)fail('CATALOG_IMAGE_RIGHTS_REVIEW_REQUIRED',400);
  if(typeof input.content!=='string'||input.content.length>7*1024*1024||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.content))fail('CATALOG_IMAGE_INVALID',400);
  const bytes=Buffer.from(input.content.slice(input.content.indexOf(',')+1),'base64');
@@ -18,11 +29,7 @@ export async function saveCatalogImage(tx:Tx,a:Actor,input:Input){
   if(!['png','jpeg','webp'].includes(String(metadata.format))||(metadata.pages??1)>1||input.content.slice(5,input.content.indexOf(';'))!==`image/${metadata.format}`)fail('CATALOG_IMAGE_FORMAT_UNSUPPORTED',400);
   derivative=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer();
  }catch{return fail('CATALOG_IMAGE_INVALID',400);}
- const title=text(input.fileName??'Reviewed catalog photo',200),rights={rightsConfirmedBy:a.userId,rightsConfirmedAt:new Date().toISOString(),synthetic:product.data.synthetic===true};
- const original=await createStoredAsset(tx,a,{title,status:'PRIVATE_ORIGINAL',product_id:product.id,data:{kind:'CATALOG_ORIGINAL',mimeType:input.content.slice(5,input.content.indexOf(';')),private:true,...rights}},bytes);
- const asset=await createStoredAsset(tx,a,{title,status:'PRIVATE_DRAFT',product_id:product.id,original_asset_id:original.id,data:{kind:'CATALOG_DERIVATIVE',mimeType:'image/webp',originalMetadataRemoved:true,...rights}},derivative);
- await event(tx,a,'catalog.image_staged',asset.id,{productId:product.id,publicationStatus:'PRIVATE_DRAFT'});
- return {id:asset.id,imagePath:`/api/catalog/images/${asset.id}`,publicationStatus:'PRIVATE_DRAFT'};
+ return {bytes,derivative,mimeType:input.content.slice(5,input.content.indexOf(';'))};
 }
 
 export async function readCatalogImage(tx:Tx,a:Actor,id:string){

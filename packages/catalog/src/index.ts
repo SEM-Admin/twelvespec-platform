@@ -1,5 +1,6 @@
 import { authorize,create,event,fail,get,hash,idempotent,list,number,text,update,type Actor,type Tx,type Input,type Row } from '../../kernel/src/index';
 import {saveCatalogImage} from './media';
+import {catalogPublicationEnvironment} from './publication-policy';
 import {readDecorationGuidance} from './decoration-guidance';
 import { catalogSourceLibrary,createSourceDraft,stageCatalogSources,stageCatalogSourceFile } from './sources';
 import { exportCSV } from '../../supplier/src/imports';
@@ -96,7 +97,7 @@ export async function handleCatalog(tx:Tx,a:Actor,action:string,input:Input):Pro
   await event(tx,a,'catalog.revision_staged',revision.id,{count:records.length});return revision;
  }
  if(action==='publish'){
-  if(process.env.TWELVESPEC_ENV&&!['local','test','preview'].includes(process.env.TWELVESPEC_ENV))fail('EXTERNAL_PUBLICATION_REQUIRES_APPROVAL',403);
+  const publicationEnvironment=catalogPublicationEnvironment();
   const records:Row[]=[];for(const id of ids(input))records.push(await get(tx,a,'products',id,true));const inspections=await Promise.all(records.map(async row=>{const variants=await variantsFor(tx,a,row.id),issues=publishIssues(row,variants);
    for(const path of new Set([row.data.image,...variants.map(v=>v.data.image)]))if(typeof path==='string'&&path.startsWith('/api/catalog/images/')){
     const assetId=path.slice('/api/catalog/images/'.length);if(!/^[a-f0-9-]{36}$/i.test(assetId)){issues.push('CATALOG_IMAGE_UNAVAILABLE');continue;}
@@ -106,14 +107,14 @@ export async function handleCatalog(tx:Tx,a:Actor,action:string,input:Input):Pro
    return {row,variants,issues:[...new Set(issues)]};}));
   const eligible=inspections.filter(r=>!r.issues.length).map(r=>r.row.id),blocked=inspections.filter(r=>r.issues.length).map(r=>({id:r.row.id,title:r.row.title,issues:r.issues}));
   const previewHash=hash(inspections.map(r=>({id:r.row.id,revision:r.row.revision,variantRevisions:r.variants.map(v=>[v.id,v.revision]),issues:r.issues})));
-  if(input.dryRun!==false)return {previewHash,eligible,blocked,count:records.length,environment:'LOCAL_SYNTHETIC_PREVIEW',allQuoteOnly:true};
+  if(input.dryRun!==false)return {previewHash,eligible,blocked,count:records.length,environment:publicationEnvironment,allQuoteOnly:true};
   if(input.previewHash!==previewHash)fail('PUBLISH_PREVIEW_STALE');if(blocked.length)fail('PUBLISH_ELIGIBILITY_FAILED');const reason=text(input.approvalReason??input.reason,1000);
   return idempotent(tx,a,'catalog.publish',input.idempotencyKey,{ids:records.map(r=>r.id),previewHash,reason},async()=>{
    const snapshots=records.map(r=>({id:r.id,title:r.title,status:r.status,data:r.data}));
    const manifest=await create(tx,a,'catalog_rollback_manifests',{title:'Published catalog revision',status:'AVAILABLE',data:{kind:'PUBLICATION',snapshots,previewHash}});
    for(const {row,variants}of inspections){const {publicSnapshot:_,...data}=row.data;const snapshot={title:row.title,revision:row.revision+1,product:data,variants};await update(tx,a,'products',row.id,{status:'PUBLISHED',data:{...data,publicSnapshot:snapshot,publishedRevision:row.revision+1,publishedAt:new Date().toISOString(),publishedBy:a.userId,publishReadiness:'REQUEST_QUOTE_ONLY'}});}
    const revision=await create(tx,a,'catalog_revisions',{title:'Local catalog publication',status:'PUBLISHED',data:{productIds:eligible,previewHash,rollbackManifestId:manifest.id,approvedBy:a.userId,approvalReason:reason}});
-   await event(tx,a,'catalog.revision_published',revision.id,{count:eligible.length,rollbackManifestId:manifest.id,environment:'LOCAL_SYNTHETIC_PREVIEW'});return {published:eligible.length,revisionId:revision.id,rollbackManifestId:manifest.id,environment:'LOCAL_SYNTHETIC_PREVIEW'};
+   await event(tx,a,'catalog.revision_published',revision.id,{count:eligible.length,rollbackManifestId:manifest.id,environment:publicationEnvironment});return {published:eligible.length,revisionId:revision.id,rollbackManifestId:manifest.id,environment:publicationEnvironment};
   });
  }
  if(action==='rollback'){

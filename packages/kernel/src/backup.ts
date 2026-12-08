@@ -208,3 +208,33 @@ async function canonicalTableHash(
   ).rows;
   return hash(rows.map((row) => String(row.encoded)).sort());
 }
+
+/** Connector exports keep PostgreSQL's complete row JSON as text: no JavaScript
+ * number/timestamp coercion and bytea survives through jsonb_populate_record.
+ * This restores only into a disposable LOCAL database, never a live source. */
+export type EncodedSnapshot={format:3;syntheticOnly:true;tables:Record<string,string[]>;canonicalMigrations:string[];capturedAt:string};
+export async function restoreEncodedSnapshot(root:string,urlString:string,saved:EncodedSnapshot){
+ const url=new URL(urlString);if(!['127.0.0.1','localhost'].includes(url.hostname))fail('LOCAL_RESTORE_ONLY',403);
+ if(saved.format!==3||saved.syntheticOnly!==true)fail('SYNTHETIC_SNAPSHOT_REQUIRED',400);
+ const migrations=readdirSync(resolve(root,'database/migrations')).filter(f=>f.endsWith('.sql')).sort();
+ if(JSON.stringify([...saved.canonicalMigrations].sort())!==JSON.stringify(migrations))fail('RESTORE_SCHEMA_VERSION_MISMATCH');
+ const admin=new Client({connectionString:urlString}),db='twelvespec_candidate_restore_'+Date.now();let restore:Client|undefined,created=false;
+ await admin.connect();
+ try{
+  await admin.query(`create database ${quote(db)}`);created=true;url.pathname='/'+db;restore=new Client({connectionString:url.toString()});await restore.connect();await restore.query("set timezone='UTC'");
+  for(const migration of migrations)await restore.query(readFileSync(resolve(root,'database/migrations',migration),'utf8'));
+  const expected=[...bootstrap.map(t=>'public.'+t),...(await restore.query("select tablename from pg_tables where schemaname='app' order by tablename")).rows.map(r=>'app.'+r.tablename)].sort();
+  if(JSON.stringify(expected)!==JSON.stringify(Object.keys(saved.tables).sort()))fail('RESTORE_TABLE_COVERAGE_MISMATCH');
+  const fks=(await restore.query("select n.nspname,c.relname,con.conname from pg_constraint con join pg_class c on c.oid=con.conrelid join pg_namespace n on n.oid=c.relnamespace where con.contype='f' and n.nspname in ('public','app')")).rows;
+  for(const fk of fks)await restore.query(`alter table ${quote(fk.nspname)}.${quote(fk.relname)} alter constraint ${quote(fk.conname)} deferrable initially deferred`);
+  await restore.query('begin');await restore.query('set constraints all deferred');
+  let rowsRestored=0;
+  for(const qualified of expected){const [schema,name]=qualified.split('.'),table=`${quote(schema)}.${quote(name)}`;
+   if(!Array.isArray(saved.tables[qualified]))fail('RESTORE_SNAPSHOT_INVALID');
+   for(const row of saved.tables[qualified]){if(typeof row!=='string')fail('RESTORE_SNAPSHOT_INVALID');await restore.query(`insert into ${table} select * from jsonb_populate_record(null::${table},$1::jsonb)`,[row]);rowsRestored++;}
+  }
+  await restore.query('commit');
+  for(const qualified of expected){const [schema,name]=qualified.split('.');if(await canonicalTableHash(restore,schema,name)!==hash([...saved.tables[qualified]].sort()))fail('RESTORE_CONTENT_MISMATCH: '+qualified);}
+  return {verification:'REMOTE_SYNTHETIC_SNAPSHOT_LOCAL_RESTORE_VERIFIED',tables:expected.length,rowsRestored,foreignKeysValidated:fks.length,contentVerified:true,binaryAssetsVerified:true,productionBackupVerified:false};
+ }finally{await restore?.end();if(created)await admin.query(`drop database if exists ${quote(db)} with(force)`);await admin.end();}
+}

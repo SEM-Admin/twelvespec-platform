@@ -118,6 +118,7 @@ export async function handleCreative(tx:Tx,a:Actor,action:string,input:Input):Pr
  }
  if(action==='upload_asset'){
   const project=input.projectId?await get(tx,a,'design_projects',input.projectId):undefined;if(project)owned(a,project);
+  let storeId:string|undefined;if(input.storeId){if(a.role==='customer')fail('STORE_ADMIN_REQUIRED',403);authorize(a,'stores');storeId=(await get(tx,a,'stores',input.storeId)).id;}
   if(input.rightsConfirmed!==true)fail('USAGE_RIGHTS_ASSERTION_REQUIRED',400);
   const fileName=text(input.fileName,200);if(/[\\/\u0000]/.test(fileName))fail('INVALID_FILE_NAME',400);
   if(typeof input.base64!=='string'||input.base64.length>MAX_ASSET_BYTES*1.4||!/^[A-Za-z0-9+/]*={0,2}$/.test(input.base64))fail('INVALID_ASSET_ENCODING',400);
@@ -127,7 +128,7 @@ export async function handleCreative(tx:Tx,a:Actor,action:string,input:Input):Pr
   if(sniffed.mimeType.startsWith('image/')){
    try {const image=sharp(bytes,{limitInputPixels:40000000,animated:false}),metadata=await image.metadata();if((metadata.pages??1)>1)fail('INVALID_OR_OVERSIZED_IMAGE',400);data.widthPx=metadata.width??null;data.heightPx=metadata.height??null;data.sourceColorSpace=metadata.space??'UNKNOWN';data.hasEmbeddedProfile=Boolean(metadata.hasProfile);data.hasAlpha=Boolean(metadata.hasAlpha);preview=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).png().toBuffer();}catch{fail('INVALID_OR_OVERSIZED_IMAGE',400);}
   }
-  const scope=project?{owner_id:project.owner_id,project_id:project.id}:{};
+  const scope={...(project?{owner_id:project.owner_id,project_id:project.id}:{}),...(storeId?{store_id:storeId}:{})};
   let row=await createStoredAsset(tx,a,{title:fileName,status:'QUARANTINED',...scope,data},bytes);
   if(preview){
    const derivative=await createStoredAsset(tx,a,{title:`${fileName} · safe preview`,status:'PREVIEW',...scope,original_asset_id:row.id,data:{kind:'CREATIVE_PREVIEW',mimeType:'image/png',private:true,metadataRemoved:true,previewOnly:true,productionReadiness:'BLOCKED'}},preview);
