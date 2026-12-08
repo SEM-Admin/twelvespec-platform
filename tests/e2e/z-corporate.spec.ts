@@ -11,3 +11,10 @@ test('password-protected company collection → persistent request → Commerce 
   if(result.stdout)console.log(result.stdout.trim());
  }
 });
+test('administrator invitation → buyer password setup → private company request, with no email delivery',async()=>{
+ test.setTimeout(150000);
+ for(const script of ['scripts/company-store-fixture.ts','scripts/test-invitation-browser.ts']){
+  const result=await run(process.execPath,['--import','tsx',script],{cwd:process.cwd(),env:{...process.env,XDG_CACHE_HOME:process.cwd()+'/.local/cache'},timeout:140000,maxBuffer:200000});
+  if(result.stdout)console.log(result.stdout.trim());
+ }
+});

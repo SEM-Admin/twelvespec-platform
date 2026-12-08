@@ -18,7 +18,7 @@ describe('Website document, layout and link contracts',()=>{
   section.content.body='<script>bad()</script>';expect(()=>parseWebsiteDocument(value)).toThrow();
   let deep:unknown={type:'text',text:'Deep'};for(let i=0;i<12;i++)deep={type:'paragraph',children:[deep]};section.content.body=[deep];expect(()=>parseWebsiteDocument(value)).toThrow();
  });
- it('CMS-037 normalizes editorial paths and rejects reserved business routes',()=>{const value=page();value.path='/SOLUTIONS/Test/';expect((parseWebsiteDocument(value) as PageDocument).path).toBe('/solutions/test');for(const path of ['/api/keys','/account','/products/123','/cart','/../private','/%2f%2fevil','/auth/login','/catalog'])expect(()=>parseWebsiteDocument({...value,path})).toThrow();});
+ it('CMS-037 normalizes editorial paths and rejects reserved business routes',()=>{const value=page();value.path='/SOLUTIONS/Test/';expect((parseWebsiteDocument(value) as PageDocument).path).toBe('/solutions/test');for(const path of ['/api/keys','/account','/products/123','/cart','/../private','/%2f%2fevil','/auth/login','/catalog','/join','/join/anything'])expect(()=>parseWebsiteDocument({...value,path})).toThrow();});
  it('CMS-070 rejects dangerous links and accepts explicit safe workflow and HTTPS targets',()=>{
   for(const href of ['javascript:alert(1)','data:text/html,hello','//evil.example','/api/secrets','/x/../private','/x%0Ahello','https://127.0.0.1','https://name:secret@example.com'])expect(safeWebsiteHref(href,true),href).toBe(false);
   expect(safeWebsiteHref('/account')).toBe(true);expect(safeWebsiteHref('#catalog-grid')).toBe(true);expect(safeWebsiteHref('https://example.com/approved',true)).toBe(true);
