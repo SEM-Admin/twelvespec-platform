@@ -10,8 +10,8 @@ Prepared immutable artifact digests:
 
 | Application | SHA-256 |
 | --- | --- |
-| Primary contact website | `6ac6278ba21e5be5276b632d5ceec5480675a15e3bd695abd5bf4c8100f68aff` |
-| Shop contact website, same branding | `4ecdd71072d053acbc90a358d66754d6ba54aba1e63b2866035b2401f70eeedb` |
+| Primary contact website | `345fa4fb13fbb8abfa9522e286a83533d6c0621f476e58a455e50fed11d5467a` |
+| Shop contact website, same branding | `3fb590221f30f189c574cec8b78cd7cec136cbeda05f8afbf4ebb9d6ee1dae4f` |
 
 The approved routing change replaces only the existing apex A record and www CNAME with Cloudflare-managed Worker HTTPS domains. www redirects to `https://twelvespec.com`. All email/sender/verification/challenge records and OS routing must remain identical to the saved snapshot. Updating shop presentation uses its existing Worker/custom domain and does not change its DNS record. The original phase-1 artifact and DNS exports remain available privately for rollback.
 
