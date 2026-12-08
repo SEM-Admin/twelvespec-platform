@@ -53,6 +53,7 @@ describe('OC-01–03: private source library and owned product drafts',()=>{
   const {product}=await fixture(),bytes=await sharp({create:{width:8,height:8,channels:3,background:'#123456'}}).png().toBuffer(),content='data:image/png;base64,'+bytes.toString('base64');
   await expect(catalog('save_catalog_image',{productId:product.id,content})).rejects.toThrow('CATALOG_IMAGE_RIGHTS_REVIEW_REQUIRED');
   const image=await catalog('save_catalog_image',{productId:product.id,content,rightsConfirmed:true,fileName:'Approved synthetic photo.png'}) as Input;
+  const privateReview=await transaction(owner,tx=>readCatalogImage(tx,owner,String(image.id)));expect(privateReview.mimeType).toBe('image/webp');expect(privateReview.bytes.length).toBeGreaterThan(0);
   await expect(transaction(customer,tx=>readCatalogImage(tx,customer,String(image.id)))).rejects.toThrow('NOT_FOUND');
   await catalog('update',{id:product.id,data:{image:image.imagePath}});
   const preview=await catalog('publish',{ids:[product.id]}) as Input;await catalog('publish',{ids:[product.id],dryRun:false,previewHash:preview.previewHash,approvalReason:'Synthetic photo rights and exact product reviewed',idempotencyKey:unique()});

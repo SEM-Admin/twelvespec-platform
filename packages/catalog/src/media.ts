@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import sharp from 'sharp';
-import {event,fail,get,hash,text,type Actor,type Input,type Row,type Tx} from '../../kernel/src';
+import {authorize,event,fail,get,hash,text,type Actor,type Input,type Row,type Tx} from '../../kernel/src';
 import {ASSET_STORAGE,createStoredAsset,readStoredAssetBytes} from '../../kernel/src/asset-bytes';
 
 const folder=(a:Actor)=>resolve(process.env.TWELVESPEC_ROOT??process.cwd(),'.local','catalog-media',a.tenantId,a.workspaceId);
@@ -36,11 +36,14 @@ export async function readCatalogImage(tx:Tx,a:Actor,id:string){
  const asset=(await tx.query('select id,product_id,data from app.assets where tenant_id=$1 and workspace_id=$2 and id=$3',[a.tenantId,a.workspaceId,text(id)])).rows[0] as Row|undefined;if(!asset)fail('NOT_FOUND',404);
  if(asset.data.kind!=='CATALOG_DERIVATIVE'||!asset.product_id)fail('NOT_FOUND',404);
  const product=await get(tx,a,'products',asset.product_id);
+ if(a.role!=='customer')authorize(a,'catalog','read');
+ else{
  if(product.status!=='PUBLISHED')fail('NOT_FOUND',404);
  const snapshot=product.data.publicSnapshot as Input|undefined,path=`/api/catalog/images/${asset.id}`;
  const wrapped=snapshot?.product&&typeof snapshot.product==='object'?snapshot.product as Input:snapshot??{};
  const variants=Array.isArray(snapshot?.variants)?snapshot.variants as Row[]:[];
  if(wrapped.image!==path&&!variants.some(v=>((v.data&&typeof v.data==='object'?v.data:v) as Input).image===path))fail('NOT_FOUND',404);
+ }
  if(asset.data.storage===ASSET_STORAGE)return {bytes:await readStoredAssetBytes(tx,a,asset.id),mimeType:'image/webp'};
  const digest=String(asset.data.contentHash);if(!/^[a-f0-9]{64}$/.test(digest))fail('NOT_FOUND',404);
  let bytes:Buffer;try{bytes=readFileSync(resolve(folder(a),digest+'.webp'));}catch{return fail('CATALOG_IMAGE_STORAGE_UNAVAILABLE',503);}

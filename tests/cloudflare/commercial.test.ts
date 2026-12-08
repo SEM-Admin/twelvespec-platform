@@ -29,3 +29,11 @@ it('clears spoofed forwarding headers before using the private approved runtime'
  let forwarded:Request|undefined;const env={APPLICATION:'shop',ALLOWED_ORIGINS:JSON.stringify([origin]),TWELVESPEC_STOREFRONT_MODE:'quote-pilot',TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'1',TWELVESPEC_CUSTOMER_DATA_APPROVED:'1',RUNTIME:{fetch:async(request:Request)=>{forwarded=request;return Response.json({ok:true})}}};
  const result=await commercialGatewayFetch(new Request(origin+'/api/shop',{headers:{'x-twelvespec-application':'os','x-forwarded-host':'attacker.test'}}),env);expect(result.status).toBe(200);expect(forwarded?.headers.get('x-twelvespec-application')).toBe('shop');expect(forwarded?.headers.get('x-forwarded-host')).toBe('shop.example.test');expect(result.headers.get('cache-control')).toBe('private, no-store');
 });
+it('keeps the approved contact homepage available during runtime failure without acknowledging failed orders',async()=>{
+ for(const throws of [false,true]){
+  const env={APPLICATION:'shop',ALLOWED_ORIGINS:JSON.stringify([origin]),TWELVESPEC_STOREFRONT_MODE:'quote-pilot',TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'1',TWELVESPEC_CUSTOMER_DATA_APPROVED:'1',ASSETS:{fetch:async()=>new Response('Approved contact page')},RUNTIME:{fetch:async()=>{if(throws)throw Error('SYNTHETIC runtime unavailable');return new Response('Unavailable',{status:503});}}};
+  const homepage=await commercialGatewayFetch(new Request(origin),env);expect(homepage.status).toBe(200);expect(homepage.headers.get('x-twelvespec-mode')).toBe('contact-only');expect(await homepage.text()).toBe('Approved contact page');
+  for(const request of [new Request(origin+'/api/platform',{method:'POST',body:'{}'}),new Request(origin+'/api/health'),new Request(origin+'/private-company')])expect((await commercialGatewayFetch(request,env)).status).toBe(503);
+  expect((await commercialGatewayFetch(new Request('https://attacker.example.test'),env)).status).toBe(421);
+ }
+});
