@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "build:contact": "node --import tsx scripts/build-commercial-contact.ts",
     "setup": "node --import tsx scripts/setup.ts",
     "db:start": "node --import tsx scripts/postgres.ts",
     "db:migrate": "node --import tsx scripts/migrate.ts",
@@ -28,7 +29,9 @@
     "research:industry": "python3 scripts/build-industry-intelligence.py",
     "check:industry": "python3 scripts/check-industry-intelligence.py",
     "check:decoration": "python3 scripts/check-decoration-library.py",
-    "test:sage": "node --import tsx scripts/test.ts tests/integration/sage-pilot.test.ts tests/modules/supplier-api-budget.test.ts tests/modules/supplier-native.test.ts tests/modules/native-catalogs.test.ts"
+    "test:sage": "node --import tsx scripts/test.ts tests/integration/sage-pilot.test.ts tests/modules/supplier-api-budget.test.ts tests/modules/supplier-native.test.ts tests/modules/native-catalogs.test.ts",
+    "test:contact": "npm run build:contact && node scripts/test-contact-browser.mjs",
+    "test:company": "node --import tsx scripts/company-store-fixture.ts && node --import tsx scripts/test-company-browser.ts"
   },
   "dependencies": {
     "@shopify/admin-api-client": "2.0.1",
@@ -55,6 +58,7 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "typescript": "5.9.3",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "esbuild": "0.27.7"
   }
 }
