@@ -16,7 +16,7 @@ Source branch: `build/corporate-commerce-launch-20261208`, based on main `739cd0
 ## Test evidence
 
 - `npm test`: **414 tests passed across 59 files**, including migration compatibility, recovery, worker scope, price/term controls, private media, private company access, concurrent retries/capacity and provider identity RLS.
-- Final edge/release verification: **10 assertions passed** after adding the approved-host HTTP→HTTPS redirect. Separate apex/www Worker assets and canonical redirect were also verified locally; neither candidate was deployed.
+- Final edge/runtime/release verification: **11 assertions passed**, covering the approved-host HTTP→HTTPS redirect and restart/credential forwarding after webhook-secret or tenant rotation. The runtime controller test uses a simulated container; actual commercial startup/recovery still requires the production gates. Separate apex/www Worker assets and canonical redirect were also verified locally; neither candidate was deployed.
 - `npm run typecheck` and both optimized Next.js application builds passed. Existing legacy dynamic-filesystem tracing warnings remain; contact-only edge delivery does not depend on those readers.
 - Compiled contact Worker: desktop 1440×1000 and mobile 390×844 both returned HTTP 200, correct quote email, no forms/scripts, no horizontal overflow, zero page errors and zero detected WCAG A/AA violations. API/private paths and writes were denied.
 - A local **production Next.js build** also served the contact landing and health endpoint with a deliberately invalid database URL and empty auth secret; catalog/auth/write/private paths stayed blocked. This proves the fallback has no data/auth-service dependency.
