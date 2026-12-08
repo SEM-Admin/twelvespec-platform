@@ -15,6 +15,9 @@ try{
   await page.getByRole('heading',{name:'Good things start with your people.'}).waitFor();
   if(!(await page.getByRole('link',{name:'Request a quote'}).getAttribute('href')).startsWith('mailto:hello@twelvespec.com?'))throw Error('CONTACT_EMAIL_INCORRECT');
   if(await page.locator('form,input,script').count())throw Error('CONTACT_TRANSACTION_OR_SCRIPT_LEAK');
+  if(await page.locator('.cl-header .brand-symbol>span').count()!==4)throw Error('APPROVED_TWELVESPEC_MARK_REQUIRED');
+  const brand=await page.evaluate(()=>({canvas:getComputedStyle(document.querySelector('.cl-site')).backgroundColor,ink:getComputedStyle(document.querySelector('.cl-site')).color,accent:getComputedStyle(document.querySelector('.cl-copy h1 em')).color}));
+  if(brand.canvas!=='rgb(255, 255, 255)'||brand.ink!=='rgb(23, 25, 27)'||brand.accent!=='rgb(255, 63, 26)')throw Error('APPROVED_NEUTRAL_VERMILION_PALETTE_REQUIRED');
   if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1))throw Error('CONTACT_MOBILE_OVERFLOW');
   const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();if(axe.violations.length)throw Error(JSON.stringify(axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));
   if(errors.length)throw Error(JSON.stringify(errors));await page.screenshot({path:`.local/commercial-contact-${name}.png`,fullPage:true});results.push({viewport:name,status:200,accessibilityViolations:0,pageErrors:0,horizontalOverflow:false});await context.close();
@@ -22,5 +25,5 @@ try{
  for(const path of ['/api/shop','/api/platform','/api/auth/get-session'])if((await fetch(origin+path)).status!==503)throw Error('CONTACT_API_NOT_BLOCKED');
  if((await fetch(origin+'/private-company')).status!==404)throw Error('CONTACT_PRIVATE_PATH_NOT_BLOCKED');
  if((await fetch(origin+'/api/platform',{method:'POST'})).status!==405)throw Error('CONTACT_WRITE_NOT_BLOCKED');
- writeFileSync('.local/commercial-contact-browser.json',JSON.stringify({scope:'LOCAL_COMPILED_CLOUDFLARE_WORKER',deployed:false,results,apisBlocked:true,writesBlocked:true,databaseRequired:false},null,2)+'\n');console.log(JSON.stringify({contactCandidate:'PASS',results,deployed:false}));
+ writeFileSync('.local/commercial-contact-browser.json',JSON.stringify({scope:'LOCAL_COMPILED_CLOUDFLARE_WORKER',deployed:false,results,apisBlocked:true,writesBlocked:true,databaseRequired:false,branding:'APPROVED_TWELVESPEC_NEUTRAL_VERMILION'},null,2)+'\n');console.log(JSON.stringify({contactCandidate:'PASS',results,deployed:false}));
 }finally{await browser?.close();server.kill('SIGTERM');}
