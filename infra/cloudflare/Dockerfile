@@ -17,10 +17,19 @@ RUN --mount=type=secret,id=proxy_ca,uid=1000,gid=1000,mode=0400 \
 
 # Removing build-only roots also removes optional test peers of Next/Better Auth.
 # Keep compiler/test tooling and intermediate build layers out of the runtime.
-FROM node:24-bookworm-slim AS runtime
+FROM node:24-bookworm-slim AS application
 COPY --from=build --chown=node:node /app /app
 WORKDIR /app
 USER node
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 TWELVESPEC_ROOT=/app TWELVESPEC_PREVIEW=1
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 TWELVESPEC_ROOT=/app
 EXPOSE 3000 3001
+
+# Only the reviewed production candidate explicitly selects this target.
+FROM application AS commercial
+ENV TWELVESPEC_ENV=production TWELVESPEC_PREVIEW=0
+CMD ["node", "--import", "tsx", "scripts/commercial-runtime.ts"]
+
+# Keep the existing default CI/development image behavior unchanged.
+FROM application AS runtime
+ENV TWELVESPEC_PREVIEW=1
 CMD ["node", "--import", "tsx", "scripts/preview-runtime.ts"]

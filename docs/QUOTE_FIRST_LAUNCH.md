@@ -1,5 +1,7 @@
 # Quote-first website and domain transition
 
+December 8 commercial priority update: [the bounded issue #16 candidate, checklist and activation boundaries](commercial-launch/README.md) supersede older domain findings and any ASI-restoration prerequisite. The owner now intends to replace the legacy website. Cloudflare is authoritative for the domain; the exact shop → primary website → protected OS changes are prepared for approval, not applied. All email records are preserved. Contact-only deployment can proceed separately from real-data ordering approval; the reusable private request pilot is verified with synthetic data. Paid production checkout, production data and hosted acceptance gates remain open.
+
 November 17, 2026. Scope: a customer can request a human-reviewed quote while the rest of V1 remains under development. This is not approval for paid checkout or the full manufacturing platform.
 
 Owner clarification: the current ASI-hosted catalog sends requests to ESP+, but the new site's target is **one TwelveSpec quote destination**, supported by a curated, authorized API-fed catalog. Do not implement a two-inbox or external-ASI-quote redirect strategy. See [the curated catalog decision, uploaded decoration audit and integration gates](catalog-curation/ONE_QUOTE_WORKFLOW.md). Existing ASI production routing and historical requests remain unchanged until an authorized, verified cutover.

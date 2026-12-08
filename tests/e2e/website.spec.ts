@@ -12,6 +12,8 @@ let ownerCookies: Awaited<ReturnType<BrowserContext["cookies"]>> | undefined;
 async function login(page: Page) {
   if (ownerCookies) await page.context().addCookies(ownerCookies);
   await page.goto(`${OS}/website`, { waitUntil: "networkidle" });
+  // A cold isolated run can finish navigation before client auth hydration.
+  await expect(page.getByLabel("Email address", {exact:true}).or(page.getByRole("heading", {name:"Website & Content Studio",level:2})).first()).toBeVisible({timeout:30_000});
   if (await page.getByLabel("Email address", { exact: true }).isVisible()) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const signedIn = page.waitForResponse(
@@ -327,7 +329,7 @@ test("CMS company-store content follows the URL and current buyer membership", a
     });
     await expect(
       customer.getByRole("heading", {
-        name: "Program access required.",
+        name: "Private company stores",
         exact: true,
       }),
     ).toBeVisible();
@@ -335,7 +337,7 @@ test("CMS company-store content follows the URL and current buyer membership", a
       customer.getByRole("heading", { name: headline, exact: true }),
     ).toHaveCount(0);
     await customer
-      .getByRole("button", { name: "Sign in for program access", exact: true })
+      .getByRole("button", { name: "Sign in for company access", exact: true })
       .click();
     await customer
       .getByRole("dialog")
@@ -345,8 +347,8 @@ test("CMS company-store content follows the URL and current buyer membership", a
     await expect(
       customer.getByRole("heading", { name: headline, exact: true }),
     ).toBeVisible();
-    await expect(customer.locator(".program-choice")).toHaveCount(1);
-    await expect(customer.locator(".program-hero")).toContainText(store.title);
+    await expect(customer.getByRole("heading", { name: store.title, exact: true })).toBeVisible();
+    await expect(customer.getByRole("region", { name: "Company product collection", exact: true })).toBeVisible();
     const publicRead = await customer.request.get(
       `${SHOP}/api/website?path=/&storeId=${store.id}`,
     );
@@ -359,7 +361,7 @@ test("CMS company-store content follows the URL and current buyer membership", a
     await customer.reload({ waitUntil: "networkidle" });
     await expect(
       customer.getByRole("heading", {
-        name: "Program access required.",
+        name: "Private company stores",
         exact: true,
       }),
     ).toBeVisible();

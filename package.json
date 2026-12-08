@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "build:contact": "node --import tsx scripts/build-commercial-contact.ts",
     "setup": "node --import tsx scripts/setup.ts",
     "db:start": "node --import tsx scripts/postgres.ts",
     "db:migrate": "node --import tsx scripts/migrate.ts",
@@ -28,14 +29,17 @@
     "research:industry": "python3 scripts/build-industry-intelligence.py",
     "check:industry": "python3 scripts/check-industry-intelligence.py",
     "check:decoration": "python3 scripts/check-decoration-library.py",
-    "test:sage": "node --import tsx scripts/test.ts tests/integration/sage-pilot.test.ts tests/modules/supplier-api-budget.test.ts tests/modules/supplier-native.test.ts tests/modules/native-catalogs.test.ts"
+    "test:sage": "node --import tsx scripts/test.ts tests/integration/sage-pilot.test.ts tests/modules/supplier-api-budget.test.ts tests/modules/supplier-native.test.ts tests/modules/native-catalogs.test.ts",
+    "test:contact": "npm run build:contact && node scripts/test-contact-browser.mjs",
+    "test:company": "node --import tsx scripts/company-store-fixture.ts && node --import tsx scripts/test-company-browser.ts"
   },
   "dependencies": {
     "@shopify/admin-api-client": "2.0.1",
     "better-auth": "1.7.18",
     "csv-parse": "7.0.3",
     "decimal.js": "10.6.0",
-    "fast-xml-parser": "5.12.0",
+    "embedded-postgres": "18.6.0-beta.19",
+    "fast-xml-parser": "5.12.1",
     "lucide-react": "0.468.0",
     "next": "16.4.5",
     "pg": "8.16.3",
@@ -43,9 +47,8 @@
     "react-dom": "19.2.3",
     "sharp": "0.35.5",
     "soap": "1.6.3",
-    "zod": "4.6.7",
-    "tsx": "4.21.0",
-    "embedded-postgres": "18.6.0-beta.19"
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.0",
@@ -54,6 +57,7 @@
     "@types/pg": "8.15.6",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
+    "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "vitest": "5.1.0"
   }

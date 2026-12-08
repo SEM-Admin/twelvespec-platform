@@ -33,8 +33,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run build:contact
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npm run test:contact
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,12 +46,28 @@ jobs:
           include-hidden-files: true
           path: |
             .local/test-results.json
+            .local/commercial-contact-browser.json
+            .local/commercial-contact-desktop.png
+            .local/commercial-contact-mobile.png
+            .local/company-store-browser.json
+            .local/company-store-desktop.png
+            .local/company-store-mobile.png
+            .local/company-request-receipt.png
+            .local/company-request-os.png
             .local/quote-first-guest.png
             .local/quote-first-crm.png
             .local/decoration-guidance.png
             .local/sage-pilot-report.json
             playwright-report/
             test-results/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commercial-contact-candidate
+          include-hidden-files: true
+          path: |
+            .local/commercial-contact/worker.mjs
+            .local/commercial-contact/worker-metadata.json
+            .local/commercial-contact/manifest.json
   verify-container:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -75,6 +93,14 @@ jobs:
           docker image inspect twelvespec-container-check --format '{"id":{{json .Id}},"bytes":{{.Size}},"user":{{json .Config.User}},"source":{{json (index .Config.Labels "org.opencontainers.image.revision")}}}' > .local/container-image.json
           docker inspect twelvespec-container-check --format '{{.HostConfig.NetworkMode}}' > .local/container-network.txt
           cat .local/container-smoke.json .local/container-image.json .local/container-network.txt
+      - name: Verify separate commercial image rejects unapproved startup
+        run: |
+          docker build --target commercial -f infra/cloudflare/Dockerfile -t twelvespec-commercial-gate-check .
+          if docker run --rm --network none twelvespec-commercial-gate-check > .local/commercial-runtime-gate.txt 2>&1; then
+            echo "Commercial runtime started without required approvals"
+            exit 1
+          fi
+          grep -q 'EXPLICIT_COMMERCIAL_RUNTIME_REQUIRED' .local/commercial-runtime-gate.txt
       - name: Export approved preview image
         if: github.event_name == 'workflow_dispatch' && inputs.export_preview_image
         run: docker save twelvespec-container-check | gzip > .local/approved-preview-image.tar.gz
@@ -102,3 +128,4 @@ jobs:
             .local/container-smoke.json
             .local/container-image.json
             .local/container-network.txt
+            .local/commercial-runtime-gate.txt

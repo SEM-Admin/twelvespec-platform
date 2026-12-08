@@ -19,8 +19,9 @@ export function reviewedCostWorksheet(input:Input,lines:ConfigLine[]) {
   const data=row.components as Input|undefined;if(!data||typeof data!=='object'||Array.isArray(data))fail('COMPLETE_COST_WORKSHEET_REQUIRED',400);
   const components={} as Components;
   for(const key of COST_COMPONENTS){if(data[key]===undefined||data[key]===null||data[key]==='')fail('MISSING_'+key.toUpperCase(),400);components[key]=amount(money(data[key]));}
-  const cost=landedCost(components),sell=priceForTargetMargin(cost,input.targetMargin??'0.40');
-  return {components,landedCost:cost,sellTotal:sell,unitSell:money(sell).div(lines[i].quantity).toFixed(4)};
+  const cost=landedCost(components),freight=money(components.allocated_freight),passThrough=!!lines[i].storeId;
+  const sell=passThrough?amount(money(priceForTargetMargin(amount(money(cost).minus(freight)),input.targetMargin??'0.40')).plus(freight)):priceForTargetMargin(cost,input.targetMargin??'0.40');
+  return {components,landedCost:cost,sellTotal:sell,...(passThrough?{pricingRule:'CORPORATE_FREIGHT_PASS_THROUGH_V1',freightSell:amount(freight)}:{}),unitSell:money(sell).div(lines[i].quantity).toFixed(4)};
  });
- return {costs,costReference,observedAt,validUntil,commercialAssumptions:{productOptionsConfirmed:true,availabilityConfirmed:true,deliveryConfirmed:true,deliveryNote,taxTreatment:'EXCLUDED',taxNote:'Sales tax is excluded from this quote and will be determined separately before invoicing.',freightIncluded:true}};
+ return {costs,costReference,observedAt,validUntil,commercialAssumptions:{productOptionsConfirmed:true,availabilityConfirmed:true,deliveryConfirmed:true,deliveryNote,taxTreatment:'EXCLUDED',taxNote:'Sales tax is excluded from this quote and will be determined separately before invoicing.',freightIncluded:true,...(lines.some(line=>line.storeId)?{freightTreatment:'PASS_THROUGH_V1'}:{})}};
 }

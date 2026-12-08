@@ -1,6 +1,7 @@
 import {get,number,fail,type Actor,type Tx,type Input,type Row} from '../../kernel/src';
 import {publicProduct} from '../../catalog/src';
 import {validateConfiguration} from '../../configuration/src';
+import {validateStoreLine} from '../../stores/src/corporate';
 import type {ConfigLine} from './line-input';
 
 /** A staged private edit is not the customer's still-published definition. */
@@ -14,6 +15,7 @@ export function currentPublishedDefinition(product:Row,variant:Row|null):boolean
 }
 
 export async function validateLine(tx:Tx,a:Actor,line:ConfigLine,requirePublished=true){
+ await validateStoreLine(tx,a,line,a.role==='customer'?a.userId:undefined);
  const original=await get(tx,a,'products',line.productId);
  if((requirePublished||line.catalogRevision!==undefined)&&original.status!=='PUBLISHED')fail('PRODUCT_UNAVAILABLE');
  const variants=(await tx.query("select * from app.variants where tenant_id=$1 and workspace_id=$2 and product_id=$3 order by id",[a.tenantId,a.workspaceId,original.id])).rows as Row[];

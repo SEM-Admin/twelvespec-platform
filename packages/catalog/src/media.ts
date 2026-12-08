@@ -26,7 +26,7 @@ export async function saveCatalogImage(tx:Tx,a:Actor,input:Input){
 }
 
 export async function readCatalogImage(tx:Tx,a:Actor,id:string){
- const asset=await get(tx,a,'assets',id);
+ const asset=(await tx.query('select id,product_id,data from app.assets where tenant_id=$1 and workspace_id=$2 and id=$3',[a.tenantId,a.workspaceId,text(id)])).rows[0] as Row|undefined;if(!asset)fail('NOT_FOUND',404);
  if(asset.data.kind!=='CATALOG_DERIVATIVE'||!asset.product_id)fail('NOT_FOUND',404);
  const product=await get(tx,a,'products',asset.product_id);
  if(product.status!=='PUBLISHED')fail('NOT_FOUND',404);

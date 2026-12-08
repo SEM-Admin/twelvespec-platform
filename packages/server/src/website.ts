@@ -1,7 +1,7 @@
 import {DomainError,DEMO,fail,transaction,type Input} from '../../kernel/src';
 import {currentActor} from './auth';
 import {verifiedAssetBytes} from '../../kernel/src/asset-bytes';
-import {errorResponse,originCheck} from './index';
+import {errorResponse,originCheck,publicWorkspace} from './index';
 import {draftWebsitePreview,handleWebsite,websiteWorkspace} from '../../marketing/src/website';
 import {readWebsitePreviewMedia} from '../../marketing/src/website/media';
 import {publicCatalogPage,readPublishedWebsite,withWebsiteReader,type WebsiteIdentity} from '../../marketing/src/website/repository';
@@ -9,7 +9,7 @@ import {publicCatalogPage,readPublishedWebsite,withWebsiteReader,type WebsiteIde
 export const privateWebsiteHeaders={'Cache-Control':'private, no-store','Vary':'Cookie, x-workspace-id','X-Robots-Tag':'noindex, nofollow'};
 export async function websiteIdentity(headers:Headers):Promise<WebsiteIdentity>{
  try{const {actor}=await currentActor(headers);return {tenantId:actor.tenantId,workspaceId:actor.workspaceId,userId:actor.userId};}
- catch(e){if(!(e instanceof DomainError)||e.status!==401)throw e;return {tenantId:DEMO.tenant,workspaceId:DEMO.workspace};}
+ catch(e){if(!(e instanceof DomainError)||(e.status!==401&&e.code!=='CUSTOMER_ACCOUNT_REQUIRED'))throw e;return publicWorkspace();}
 }
 export async function websiteGET(req:Request){
  try{
