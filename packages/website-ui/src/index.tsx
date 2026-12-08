@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import {TwelveSpecWordmark} from './brand';
 import {
   PALETTES,
   safeWebsiteHref,
@@ -139,13 +140,7 @@ export function WebsiteFooter({ website }: { website: ResolvedWebsite }) {
           href="/"
           aria-label="TwelveSpec home"
         >
-          <span className="brand-symbol">
-            <span />
-            <span />
-            <span />
-            <span />
-          </span>
-          twelve<span>spec</span>
+          <TwelveSpecWordmark/>
         </a>
         <p>{website.footer.supportCopy}</p>
       </div>
