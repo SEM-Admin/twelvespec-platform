@@ -44,3 +44,16 @@ it('keeps the approved contact homepage available during runtime failure without
   expect((await commercialGatewayFetch(new Request('https://attacker.example.test'),env)).status).toBe(421);
  }
 });
+it('preserves branded public email enquiries during a private synthetic pilot without waking its runtime',async()=>{
+ let calls=0;const paths:string[]=[];
+ const env={APPLICATION:'shop',ALLOWED_ORIGINS:JSON.stringify([origin]),TWELVESPEC_STOREFRONT_MODE:'synthetic-pilot',TWELVESPEC_SYNTHETIC_PILOT_APPROVED:'1',TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'0',TWELVESPEC_CUSTOMER_DATA_APPROVED:'0',ASSETS:{fetch:async(r:Request)=>{paths.push(new URL(r.url).pathname);return new Response('Approved email quote homepage');}},RUNTIME:{fetch:async()=>{calls++;return Response.json({privateSyntheticJourney:true});}}};
+ for(const path of ['/','/index.html','/commercial-contact.css','/robots.txt']){const response=await commercialGatewayFetch(new Request(origin+path),env);expect(response.status).toBe(200);expect(response.headers.get('x-twelvespec-mode')).toBe('contact-only');expect(await response.text()).toBe('Approved email quote homepage');}
+ expect(paths).toEqual(['/index.html','/index.html','/commercial-contact.css','/robots.txt']);expect(calls).toBe(0);
+ expect((await commercialGatewayFetch(new Request(origin,{method:'POST',body:'{}'}),env)).status).toBe(405);
+ for(const path of ['/synthetic-company','/join','/account','/cart','/api/health']){const response=await commercialGatewayFetch(new Request(origin+path),env);expect(response.status).toBe(200);expect(response.headers.get('x-twelvespec-mode')).toBe('synthetic-pilot');}
+ expect(calls).toBe(5);expect((await commercialGatewayFetch(new Request(origin+'/api/inquiry',{method:'POST',body:'{}'}),env)).status).toBe(403);
+});
+it('keeps private journeys closed when synthetic approval is missing while preserving public contact assets',async()=>{
+ let called=false;const env={APPLICATION:'shop',ALLOWED_ORIGINS:JSON.stringify([origin]),TWELVESPEC_STOREFRONT_MODE:'synthetic-pilot',TWELVESPEC_SYNTHETIC_PILOT_APPROVED:'0',ASSETS:{fetch:async()=>new Response('Approved contact page')},RUNTIME:{fetch:async()=>{called=true;return new Response('private');}}};
+ expect(await(await commercialGatewayFetch(new Request(origin),env)).text()).toBe('Approved contact page');expect((await commercialGatewayFetch(new Request(origin+'/private-company'),env)).status).toBe(503);expect(called).toBe(false);
+});

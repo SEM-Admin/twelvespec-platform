@@ -23,7 +23,10 @@ export async function commercialGatewayFetch(request,env){
    if(!await verifyAccessJwt(request.headers.get('cf-access-jwt-assertion'),{teamDomain:env.ACCESS_TEAM_DOMAIN,audience:env.ACCESS_AUD}))return secure(new Response('Sign in through Cloudflare Access.',{status:403}),id,'protected-os');
   }
   if(env.CANONICAL_ORIGIN){const canonical=commercialOrigin(env.CANONICAL_ORIGIN);if(!allowed.includes(canonical))throw Error('CANONICAL_HOST_NOT_ALLOWED');if(url.origin!==canonical){const target=new URL(url);target.protocol='https:';target.host=new URL(canonical).host;return secure(Response.redirect(target,308),id,'canonical-redirect');}}
-  const contactOnly=application!=='os'&&(application==='web'||env.TWELVESPEC_STOREFRONT_MODE==='contact-only');
+  // Preserve live email enquiries while only private synthetic buyer journeys
+  // are approved. Private paths still pass through the native approval/auth gates.
+  const syntheticContact=application==='shop'&&env.TWELVESPEC_STOREFRONT_MODE==='synthetic-pilot'&&['/','/index.html','/commercial-contact.css','/robots.txt'].includes(url.pathname);
+  const contactOnly=application!=='os'&&(application==='web'||env.TWELVESPEC_STOREFRONT_MODE==='contact-only'||syntheticContact);
   if(contactOnly){
    if(!['GET','HEAD'].includes(request.method))return secure(new Response('Online transactions are not open. Please use the contact information on the homepage.',{status:405,headers:{Allow:'GET, HEAD'}}),id,'contact-only');
    if(url.pathname==='/api/health')return secure(Response.json({status:'ok',mode:'contact-only',databaseRequired:false,transactionsEnabled:false}),id,'contact-only');
