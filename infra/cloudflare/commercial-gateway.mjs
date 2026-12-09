@@ -1,4 +1,5 @@
 import {verifyAccessJwt} from './gateway.mjs';
+import {approvedCommercialMode} from '../../packages/kernel/src/commercial-scope.mjs';
 
 export function commercialOrigin(value){
  const url=new URL(value);
@@ -32,12 +33,14 @@ export async function commercialGatewayFetch(request,env){
    const response=await env.ASSETS.fetch(new Request(assetUrl,{method:request.method}));
    return secure(response,id,'contact-only');
   }
-  if(env.TWELVESPEC_COMMERCIAL_LIVE_APPROVED!=='1'||env.TWELVESPEC_CUSTOMER_DATA_APPROVED!=='1'||!env.RUNTIME||env.TWELVESPEC_STOREFRONT_MODE!=='quote-pilot')return secure(new Response('The reviewed ordering pilot is not open yet.',{status:503}),id,'launch-gated');
+  const mode=approvedCommercialMode(env);
+  if(!mode||!env.RUNTIME)return secure(new Response('The reviewed ordering pilot is not open yet.',{status:503}),id,'launch-gated');
+  if(mode==='synthetic-pilot'&&url.pathname==='/api/inquiry'&&!['GET','HEAD'].includes(request.method))return secure(Response.json({code:'SYNTHETIC_PILOT_PRIVATE_ONLY'},{status:403}),id,mode);
   const forwarded=new Request(request);for(const name of['x-twelvespec-application','x-forwarded-host','x-forwarded-proto','x-twelvespec-release-mode'])forwarded.headers.delete(name);
-  forwarded.headers.set('x-twelvespec-application',application);forwarded.headers.set('x-forwarded-host',url.host);forwarded.headers.set('x-forwarded-proto','https');forwarded.headers.set('x-twelvespec-release-mode','quote-pilot');
+  forwarded.headers.set('x-twelvespec-application',application);forwarded.headers.set('x-forwarded-host',url.host);forwarded.headers.set('x-forwarded-proto','https');forwarded.headers.set('x-twelvespec-release-mode',mode);
   const response=await env.RUNTIME.fetch(forwarded);
   if(response.status>=500&&canShowContact(request,env)){await response.body?.cancel();return commercialGatewayFetch(request,{...env,TWELVESPEC_STOREFRONT_MODE:'contact-only'});}
-  return secure(response,id,application==='os'?'protected-os':'quote-pilot');
+  return secure(response,id,application==='os'?'protected-os':mode);
  }catch{console.error(JSON.stringify({event:'commercial_request_failed',requestId:id}));if(canShowContact(request,env))return commercialGatewayFetch(request,{...env,TWELVESPEC_STOREFRONT_MODE:'contact-only'});return secure(new Response('The site needs attention. Please try again shortly.',{status:503}),id,'unavailable');}
 }
 export default{fetch:commercialGatewayFetch};

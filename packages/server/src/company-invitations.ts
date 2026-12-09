@@ -7,6 +7,7 @@ import {getAuth,currentActor} from './auth';
 import {storefrontMode} from './commercial-release';
 import {originCheck,errorResponse} from './index';
 import {boundedJson} from './bounded-json';
+import {syntheticCustomerAllowed} from '../../kernel/src/commercial-scope.mjs';
 
 const prefix='twelvespec-company-invite-v1:';
 const envelope=z.object({tenantId:z.uuid(),workspaceId:z.uuid(),storeId:z.uuid(),email:z.email(),name:z.string().min(1).max(120),inviterId:z.string().min(1),priorBlockedMembership:z.string().nullable()}).strict();
@@ -18,7 +19,7 @@ const tokenSchema=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const privateHeaders={'Cache-Control':'private, no-store','Vary':'Cookie, x-workspace-id','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
 
-function runtimeCheck(){if(process.env.TWELVESPEC_ENV==='production'&&storefrontMode()!=='quote-pilot')fail('COMMERCIAL_INTAKE_PAUSED',503);}
+function runtimeCheck(){if(process.env.TWELVESPEC_ENV==='production'&&!['quote-pilot','synthetic-pilot'].includes(storefrontMode()))fail('COMMERCIAL_INTAKE_PAUSED',503);}
 function parse<T>(schema:z.ZodType<T>,value:unknown):T{const result=schema.safeParse(value);if(!result.success)fail('INVITATION_INPUT_INVALID',400);return result.data;}
 function storefrontOrigin(){
  const url=new URL(process.env.SHOP_ORIGIN??'http://localhost:3000');
@@ -42,7 +43,7 @@ async function scopedStore(tx:Tx,a:Actor,storeId:string){
  if(!store)fail('NOT_FOUND',404);checkStoreWindow(store);
  if(store.data.visibility!=='PRIVATE'||!store.data.slug)fail('PRIVATE_STOREFRONT_REQUIRED');companySlug(store.data.slug);return store;
 }
-function value(row:Invitation):Envelope{const parsed=envelope.safeParse(JSON.parse(row.value));if(!parsed.success)fail('INVITATION_UNAVAILABLE',410);return parsed.data;}
+function value(row:Invitation):Envelope{const parsed=envelope.safeParse(JSON.parse(row.value));if(!parsed.success)fail('INVITATION_UNAVAILABLE',410);if(!syntheticCustomerAllowed(process.env,parsed.data.email))fail('SYNTHETIC_INVITATION_EMAIL_REQUIRED',403);return parsed.data;}
 async function blockedMembership(tx:Tx,data:Pick<Envelope,'tenantId'|'workspaceId'|'storeId'|'email'>){
  const row=(await tx.query(`select sm.id,sm.revision from app.store_memberships sm join public."user" u on u.id=sm.owner_id where sm.tenant_id=$1 and sm.workspace_id=$2 and sm.store_id=$3 and lower(u.email)=$4 and (sm.status<>'ACTIVE' or sm.data->>'eligible' is distinct from 'true') order by sm.id limit 1`,[data.tenantId,data.workspaceId,data.storeId,data.email])).rows[0];
  return row?`${row.id}:${row.revision}`:null;
@@ -77,7 +78,7 @@ export async function listCompanyInvitations(a:Actor){
 }
 export async function createCompanyInvitation(a:Actor,input:unknown){
  runtimeCheck();const i=parse(inputSchema,input),origin=storefrontOrigin();
- if(process.env.TWELVESPEC_ENV!=='production'&&!i.email.endsWith('.test'))fail('SYNTHETIC_INVITATION_EMAIL_REQUIRED',403);
+ if((process.env.TWELVESPEC_ENV!=='production'&&!i.email.endsWith('.test'))||!syntheticCustomerAllowed(process.env,i.email))fail('SYNTHETIC_INVITATION_EMAIL_REQUIRED',403);
  return serviceTransaction(async tx=>{
   await operatorScope(tx,a);const store=await scopedStore(tx,a,i.storeId);
   await tx.query('select pg_advisory_xact_lock(hashtextextended($1,0))',[`${a.tenantId}/${a.workspaceId}/invitation-issuer/${a.userId}`]);

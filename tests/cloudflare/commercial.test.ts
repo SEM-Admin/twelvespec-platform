@@ -29,6 +29,13 @@ it('clears spoofed forwarding headers before using the private approved runtime'
  let forwarded:Request|undefined;const env={APPLICATION:'shop',ALLOWED_ORIGINS:JSON.stringify([origin]),TWELVESPEC_STOREFRONT_MODE:'quote-pilot',TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'1',TWELVESPEC_CUSTOMER_DATA_APPROVED:'1',RUNTIME:{fetch:async(request:Request)=>{forwarded=request;return Response.json({ok:true})}}};
  const result=await commercialGatewayFetch(new Request(origin+'/api/shop',{headers:{'x-twelvespec-application':'os','x-forwarded-host':'attacker.test'}}),env);expect(result.status).toBe(200);expect(forwarded?.headers.get('x-twelvespec-application')).toBe('shop');expect(forwarded?.headers.get('x-forwarded-host')).toBe('shop.example.test');expect(result.headers.get('cache-control')).toBe('private, no-store');
 });
+it('forwards only an explicit synthetic pilot with real-customer approvals off and refuses anonymous project intake',async()=>{
+ let calls=0;const env={APPLICATION:'shop',ALLOWED_ORIGINS:JSON.stringify([origin]),TWELVESPEC_STOREFRONT_MODE:'synthetic-pilot',TWELVESPEC_SYNTHETIC_PILOT_APPROVED:'1',TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'0',TWELVESPEC_CUSTOMER_DATA_APPROVED:'0',RUNTIME:{fetch:async(r:Request)=>{calls++;expect(r.headers.get('x-twelvespec-release-mode')).toBe('synthetic-pilot');return Response.json({synthetic:true});}}};
+ const response=await commercialGatewayFetch(new Request(origin+'/api/shop'),env);expect(response.status).toBe(200);expect(response.headers.get('x-twelvespec-mode')).toBe('synthetic-pilot');
+ expect((await commercialGatewayFetch(new Request(origin+'/api/inquiry',{method:'POST',body:'{}'}),env)).status).toBe(403);
+ for(const change of [{TWELVESPEC_SYNTHETIC_PILOT_APPROVED:'0'},{TWELVESPEC_CUSTOMER_DATA_APPROVED:'1'},{TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'1'}])expect((await commercialGatewayFetch(new Request(origin+'/api/shop'),{...env,...change})).status).toBe(503);
+ expect(calls).toBe(1);
+});
 it('keeps the approved contact homepage available during runtime failure without acknowledging failed orders',async()=>{
  for(const throws of [false,true]){
   const env={APPLICATION:'shop',ALLOWED_ORIGINS:JSON.stringify([origin]),TWELVESPEC_STOREFRONT_MODE:'quote-pilot',TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'1',TWELVESPEC_CUSTOMER_DATA_APPROVED:'1',ASSETS:{fetch:async()=>new Response('Approved contact page')},RUNTIME:{fetch:async()=>{if(throws)throw Error('SYNTHETIC runtime unavailable');return new Response('Unavailable',{status:503});}}};

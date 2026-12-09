@@ -1,9 +1,10 @@
+import {approvedCommercialMode} from '../../kernel/src/commercial-scope.mjs';
 /** Public release selection is explicit; an unapproved production build is contact-only. */
 export type StorefrontMode='development'|'synthetic-pilot'|'quote-pilot'|'contact-only';
 export function storefrontMode(env:NodeJS.ProcessEnv=process.env):StorefrontMode{
  const requested=env.TWELVESPEC_STOREFRONT_MODE;
  if(requested==='contact-only')return requested;
- if(env.TWELVESPEC_ENV==='production')return requested==='quote-pilot'&&env.TWELVESPEC_COMMERCIAL_LIVE_APPROVED==='1'&&env.TWELVESPEC_CUSTOMER_DATA_APPROVED==='1'&&env.TWELVESPEC_PREVIEW!=='1'?'quote-pilot':'contact-only';
+ if(env.TWELVESPEC_ENV==='production')return approvedCommercialMode(env)??'contact-only';
  if(requested==='synthetic-pilot')return 'synthetic-pilot';
  if(requested&&requested!=='development')return 'contact-only';
  return 'development';
@@ -14,6 +15,7 @@ export function publicContact(env:NodeJS.ProcessEnv=process.env){
  return {email:value,subject:'TwelveSpec project enquiry'};
 }
 export function contactOnlyRequest(path:string,method:string,env:NodeJS.ProcessEnv=process.env):Response|null{
+ if(storefrontMode(env)==='synthetic-pilot'&&path==='/api/inquiry'&&!['GET','HEAD'].includes(method))return Response.json({code:'SYNTHETIC_PILOT_PRIVATE_ONLY',error:'This synthetic pilot accepts invited test accounts only. Please email hello@twelvespec.com for a real project.'},{status:403,headers:{'Cache-Control':'no-store','X-TwelveSpec-Mode':'synthetic-pilot'}});
  if(storefrontMode(env)!=='contact-only')return null;
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-TwelveSpec-Mode':'contact-only'};
  if(path==='/api/health'&&['GET','HEAD'].includes(method))return Response.json({status:'ok',mode:'contact-only',transactionsEnabled:false,databaseRequired:false},{headers});

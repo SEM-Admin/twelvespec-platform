@@ -2,6 +2,7 @@ import {betterAuth} from 'better-auth';
 import {pool,fail,type Actor} from '../../kernel/src';
 import {loadEnv} from '../../../scripts/env';
 import {authApplication,passwordAuthPolicy} from './auth-policy';
+import {syntheticCustomerAllowed} from '../../kernel/src/commercial-scope.mjs';
 loadEnv();
 let instance:ReturnType<typeof createAuth>|undefined;
 function createAuth(){
@@ -13,6 +14,7 @@ export function getAuth(){return instance??=createAuth()}
 export async function currentActor(headers:Headers):Promise<{actor:Actor;user:{id:string;name:string;email:string}}>{
  const s=await getAuth().api.getSession({headers});if(!s)fail('AUTHENTICATION_REQUIRED',401);
  const workspace=headers.get('x-workspace-id'),customerOnly=authApplication(process.env)==='shop';
+ if(customerOnly&&!syntheticCustomerAllowed(process.env,s.user.email))fail('SYNTHETIC_CUSTOMER_REQUIRED',403);
  if(workspace&&!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(workspace))fail('WORKSPACE_INVALID',400);
  const result=await pool().query("select * from memberships where user_id=$1 and ($2::uuid is null or workspace_id=$2) and (not $3::boolean or role='customer') order by workspace_id limit 1",[s.user.id,workspace,customerOnly]);
  const m=result.rows[0];if(!m)fail(customerOnly?'CUSTOMER_ACCOUNT_REQUIRED':'MEMBERSHIP_REQUIRED',403);

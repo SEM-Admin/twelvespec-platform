@@ -1,8 +1,9 @@
 import {PREVIEW_PROJECT} from './database-targets';
+import {approvedCommercialMode} from './commercial-scope.mjs';
 /** Explicitly approved isolated data; never the synthetic preview project. */
 export function approvedCommercialDatabase(env:Record<string,string|undefined>,url:URL){
  const project=env.TWELVESPEC_PRODUCTION_DATABASE_PROJECT;
- if(env.TWELVESPEC_PREVIEW==='1'||env.TWELVESPEC_COMMERCIAL_LIVE_APPROVED!=='1'||env.TWELVESPEC_CUSTOMER_DATA_APPROVED!=='1')throw Error('COMMERCIAL_DATABASE_APPROVAL_REQUIRED');
+ if(!approvedCommercialMode(env))throw Error('COMMERCIAL_DATABASE_APPROVAL_REQUIRED');
  if(!project||!/^[a-z]{20}$/.test(project)||project===PREVIEW_PROJECT)throw Error('ISOLATED_PRODUCTION_DATABASE_REQUIRED');
  const direct=url.hostname===`db.${project}.supabase.co`&&decodeURIComponent(url.username)==='ts_app_server';
  const pooled=/^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(url.hostname)&&decodeURIComponent(url.username)===`ts_app_server.${project}`;
@@ -10,7 +11,7 @@ export function approvedCommercialDatabase(env:Record<string,string|undefined>,u
  return project;
 }
 export function validateCommercialRuntime(env:Record<string,string|undefined>){
- if(env.TWELVESPEC_ENV!=='production'||env.TWELVESPEC_PREVIEW==='1'||env.TWELVESPEC_STOREFRONT_MODE!=='quote-pilot')throw Error('EXPLICIT_COMMERCIAL_RUNTIME_REQUIRED');
+ if(env.TWELVESPEC_ENV!=='production'||!approvedCommercialMode(env))throw Error('EXPLICIT_COMMERCIAL_RUNTIME_REQUIRED');
  if(!env.DATABASE_URL)throw Error('PRODUCTION_DATABASE_REQUIRED');approvedCommercialDatabase(env,new URL(env.DATABASE_URL));
  for(const key of ['BETTER_AUTH_SECRET','ASSET_SIGNING_KEY','WEBHOOK_SIGNING_KEY'])if(!env[key]||env[key]!.length<32)throw Error('PRODUCTION_SECRET_REQUIRED');
  for(const [key,expected] of [['SHOP_ORIGIN','https://shop.twelvespec.com'],['OS_ORIGIN','https://os.twelvespec.com']])if(env[key]!==expected)throw Error('APPROVED_COMMERCIAL_ORIGIN_REQUIRED');

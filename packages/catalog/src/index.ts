@@ -1,6 +1,6 @@
 import { authorize,create,event,fail,get,hash,idempotent,list,number,text,update,type Actor,type Tx,type Input,type Row } from '../../kernel/src/index';
 import {saveCatalogImage} from './media';
-import {catalogPublicationEnvironment} from './publication-policy';
+import {catalogPublicationEnvironment,syntheticPublicationIssues} from './publication-policy';
 import {readDecorationGuidance} from './decoration-guidance';
 import { catalogSourceLibrary,createSourceDraft,stageCatalogSources,stageCatalogSourceFile } from './sources';
 import { exportCSV } from '../../supplier/src/imports';
@@ -98,7 +98,7 @@ export async function handleCatalog(tx:Tx,a:Actor,action:string,input:Input):Pro
  }
  if(action==='publish'){
   const publicationEnvironment=catalogPublicationEnvironment();
-  const records:Row[]=[];for(const id of ids(input))records.push(await get(tx,a,'products',id,true));const inspections=await Promise.all(records.map(async row=>{const variants=await variantsFor(tx,a,row.id),issues=publishIssues(row,variants);
+  const records:Row[]=[];for(const id of ids(input))records.push(await get(tx,a,'products',id,true));const inspections=await Promise.all(records.map(async row=>{const variants=await variantsFor(tx,a,row.id),issues=[...publishIssues(row,variants),...syntheticPublicationIssues(row,publicationEnvironment)];
    for(const path of new Set([row.data.image,...variants.map(v=>v.data.image)]))if(typeof path==='string'&&path.startsWith('/api/catalog/images/')){
     const assetId=path.slice('/api/catalog/images/'.length);if(!/^[a-f0-9-]{36}$/i.test(assetId)){issues.push('CATALOG_IMAGE_UNAVAILABLE');continue;}
     const asset=(await tx.query('select * from app.assets where tenant_id=$1 and workspace_id=$2 and id=$3',[a.tenantId,a.workspaceId,assetId])).rows[0] as Row|undefined;
