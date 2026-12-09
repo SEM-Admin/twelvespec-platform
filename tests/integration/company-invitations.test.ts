@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {beforeAll,expect,it} from 'vitest';
+import {beforeAll,expect,it,vi} from 'vitest';
 import {verifyPassword} from 'better-auth/crypto';
 import {actors} from '../helpers';
 import {create,pool,transaction,update,type Actor,type Row} from '../../packages/kernel/src';
@@ -36,6 +36,20 @@ it('creates native password credentials atomically, signs in through Better Auth
  await expect(inspectCompanyInvitation(f.secret)).rejects.toThrow('INVITATION_UNAVAILABLE');
  await expect(acceptCompanyInvitation({token:f.secret,password})).rejects.toThrow('INVITATION_UNAVAILABLE');
  expect((await pool().query('select id from public."user" where email=$1',[f.email])).rowCount).toBe(1);
+});
+it('blocks creating or redeeming a real-recipient invitation in hosted synthetic scope while allowing reserved test recipients',async()=>{
+ const legacy=await fixture(),realEmail=randomUUID()+'@legacy.example.com';
+ const saved=(await pool().query('select value from public.verification where id=$1',[legacy.invitation.id])).rows[0];
+ await pool().query('update public.verification set value=$1 where id=$2',[JSON.stringify({...JSON.parse(saved.value),email:realEmail}),legacy.invitation.id]);
+ vi.stubEnv('TWELVESPEC_STOREFRONT_MODE','synthetic-pilot');vi.stubEnv('TWELVESPEC_SYNTHETIC_PILOT_APPROVED','1');vi.stubEnv('TWELVESPEC_COMMERCIAL_LIVE_APPROVED','0');vi.stubEnv('TWELVESPEC_CUSTOMER_DATA_APPROVED','0');
+ try{
+  await expect(createCompanyInvitation(owner,{storeId:legacy.store.id,email:realEmail,name:'Blocked real recipient'})).rejects.toThrow('SYNTHETIC_INVITATION_EMAIL_REQUIRED');
+  await expect(inspectCompanyInvitation(legacy.secret)).rejects.toThrow('SYNTHETIC_INVITATION_EMAIL_REQUIRED');
+  await expect(acceptCompanyInvitation({token:legacy.secret,password})).rejects.toThrow('SYNTHETIC_INVITATION_EMAIL_REQUIRED');
+  expect((await pool().query('select id from public."user" where email=$1',[realEmail])).rowCount).toBe(0);
+  expect((await pool().query('select id from public.verification where id=$1',[legacy.invitation.id])).rowCount).toBe(1);
+  const allowed=await fixture();expect((await acceptCompanyInvitation({token:allowed.secret,password})).accepted).toBe(true);
+ }finally{vi.unstubAllEnvs();}
 });
 it('requires existing account authentication and never resets its credentials or downgrades its workspace role',async()=>{
  const email=(await pool().query('select email from public."user" where id=$1',[owner.userId])).rows[0].email;

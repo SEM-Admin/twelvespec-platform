@@ -12,3 +12,8 @@ it('does not fall back to local or unrestricted administrator credentials in pro
  expect(()=>databaseConfig({...env,DATABASE_URL:env.DATABASE_URL.replace(`ts_app_server.${project}`,'postgres')})).toThrow('UNAPPROVED_COMMERCIAL_DATABASE');
  expect(()=>databaseConfig({...env,DATABASE_URL:env.DATABASE_URL+'?sslmode=disable'})).toThrow('UNAPPROVED_COMMERCIAL_DATABASE');
 });
+it('permits verified-TLS synthetic runtime only while real-data and live-customer approvals remain off',()=>{
+ const synthetic={...env,TWELVESPEC_STOREFRONT_MODE:'synthetic-pilot',TWELVESPEC_SYNTHETIC_PILOT_APPROVED:'1',TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'0',TWELVESPEC_CUSTOMER_DATA_APPROVED:'0'};
+ expect(()=>validateCommercialRuntime(synthetic)).not.toThrow();expect(databaseConfig(synthetic).ssl).toMatchObject({rejectUnauthorized:true});
+ for(const change of [{TWELVESPEC_SYNTHETIC_PILOT_APPROVED:'0'},{TWELVESPEC_CUSTOMER_DATA_APPROVED:'1'},{TWELVESPEC_COMMERCIAL_LIVE_APPROVED:'1'},{SEED_AUTH:'1'},{TWELVESPEC_PRODUCTION_DATABASE_PROJECT:'mtihnarlkprmyahbxlrl'}])expect(()=>validateCommercialRuntime({...synthetic,...change})).toThrow();
+});
