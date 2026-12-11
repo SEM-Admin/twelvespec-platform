@@ -16,13 +16,7 @@ case "${PGHOST:-}" in "db.${BACKUP_PROJECT_REF}.supabase.co"|*.pooler.supabase.c
 backup_password="${RESTIC_PASSWORD:-}"
 [[ ${#backup_password} -ge 32 && -n "${PGPASSWORD:-}" ]] || { echo 'BACKUP_SECRETS_REQUIRED' >&2; exit 1; }
 export PGCONNECT_TIMEOUT=15 PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=300000 -c lock_timeout=5000 -c timezone=UTC'
-psql -X --no-password --quiet --set ON_ERROR_STOP=1 >/dev/null <<'SQL'
-do $$ begin
- if current_user<>'ts_backup_reader' or exists(select 1 from pg_roles where rolname=current_user and (rolsuper or rolbypassrls or rolcreatedb or rolcreaterole)) then raise exception 'RESTRICTED_BACKUP_ROLE_REQUIRED'; end if;
- if exists(select 1 from pg_tables where schemaname in ('app','public') and has_table_privilege(current_user,format('%I.%I',schemaname,tablename),'INSERT,UPDATE,DELETE,TRUNCATE')) then raise exception 'BACKUP_WRITE_PRIVILEGE_DENIED'; end if;
- if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='app' and c.relkind='r' and not(c.relrowsecurity and c.relforcerowsecurity)) then raise exception 'FORCED_RLS_REQUIRED'; end if;
-end $$;
-SQL
+psql -X --no-password --quiet --set ON_ERROR_STOP=1 >/dev/null < infra/backup/verify-reader.sql
 # stdin-from-command refuses a failed pg_dump rather than blessing a partial
 # archive as a successful backup. Restic encrypts/authenticates before upload.
 restic --retry-lock 2m backup --quiet --host "twelvespec-${BACKUP_PROJECT_REF}" \
