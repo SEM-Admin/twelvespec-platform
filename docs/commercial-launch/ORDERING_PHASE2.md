@@ -1,11 +1,11 @@
 # Functional ordering release
 
-This follows the already-live branded contact websites. It is the functional ordering phase, not a claim that customer ordering has been deployed. Issue [#16](https://github.com/SEM-Admin/twelvespec-platform/issues/16) controls scope. Existing root/www/shop websites and email remain operational while this candidate is prepared.
+December 11 operating position: the branded contact websites, protected Cloudflare OS and native private-store workflow are deployed in **synthetic-pilot** scope. Actual customer ordering remains closed. Issue [#16](https://github.com/SEM-Admin/twelvespec-platform/issues/16) controls scope. Root/www/shop contact pages and email are preserved. The [current hosted receipt](HOSTED_SYNTHETIC_2026-12-11.md) supersedes the preparation-only deployment statements below; remaining real-customer gates stay open.
 
 ## Implementation checklist
 
 - [x] Restrict storefront authentication to genuine customer memberships. Operator sessions cannot use public RPCs to bypass Commerce OS Access. Workspace selectors enforce the same boundary.
-- [x] Carry the fix and patched dependencies through PR #17 → #18 → #19, without force pushes. Merge these in that order, then the ordering follow-up. Main has not been changed by this work.
+- [x] Merge the reviewed sequence #17 → #18 → #19 → #20, followed by the synthetic-scope and public-contact fixes #21 → #22. Main includes these changes; no force push was used.
 - [x] Provision a separate Supabase candidate, canonical migrations 001–019, forced application RLS and a restricted, expiring service login. Never reuse development credentials.
 - [x] Export one consistent synthetic snapshot, encrypt it with a separately held key, restore all 122 application/identity tables locally, verify exact contents and binary assets, and validate all 404 foreign keys.
 - [x] Native password invitations with digest-only, expiring single-use links, individual accounts, membership checks and revocation. No public signup or shared company password.
@@ -14,9 +14,10 @@ This follows the already-live branded contact websites. It is the functional ord
 - [x] Durable original and sanitized product/variant photography; private company artwork linked to the existing asset registry. Originals never become public catalog images. Artwork remains quarantined for production review.
 - [x] Reuse cart → immutable request → Sales review/costing → issued quote → acceptance/order. Prices, costs, margin and internal notes retain their existing customer projections and financial controls.
 - [x] Prepare a trusted, one-time operator provisioning command. It cannot reset an existing identity, create a second initial owner or enable public registration.
-- [ ] Verify the restricted native TLS connection, commercial entrypoint cold start/restart and hosted customer/operator browser flow on the approved Cloudflare runtime.
+- [x] Verify restricted native TLS, commercial startup/restart, persistence and the hosted customer/operator workflow with synthetic data. December 10 acceptance covered repeat ordering and cross-store/workspace denial; December 11 native cold start and protected HTTPS checks passed.
 - [ ] Enable scheduled durable production backups and verify the provider recovery procedure. The encrypted synthetic restore is evidence of data recoverability, not a managed production-backup claim.
-- [ ] Approve and apply the protected OS route, storefront runtime activation and real-data configuration. Perform post-deploy acceptance before inviting real buyers.
+- [x] Apply the approved protected OS route and synthetic storefront runtime; verify native post-deployment acceptance while preserving all other DNS/email records.
+- [ ] Approve real-data configuration and actual private customer activation after the outstanding business, recovery and security requirements pass. Synthetic deployment approval does not satisfy this gate.
 - [ ] Review actual company branding/artwork, a small authorized assortment and current commercial facts before customer activation. Unconfirmed products stay drafts.
 
 ## Operator workflow
@@ -34,18 +35,20 @@ Target margin remains 40%; the existing 30% approval floor, first-two-orders pre
 
 ## Account provisioning
 
+The approved initial owner already exists and its native login was verified. Preserve that identity and the privately delivered credential; do not rerun initial provisioning or reset an existing account to satisfy an outdated checklist. Missing customer account recovery remains a separate commercial-readiness item.
+
 `scripts/provision-commercial-operator.ts <private-config.json>` is a trusted operator command, not an HTTP registration endpoint. It requires the approved production runtime configuration, `TWELVESPEC_INITIAL_OPERATOR_APPROVED=1`, the restricted `ts_app_server` connection and a regular, non-symlink 0600 JSON file containing `email`, `name` and a strong password. The workspace must already exist. The command prints no credentials and refuses existing accounts. Run it only after the owner approves the identity and data handling. Keep the password outside Git, images and evidence archives; rotate/remove temporary delivery files after handoff.
 
 ## Merge and deployment sequence
 
-Review and merge #17, then retarget #18 to main after #17 merges; repeat for #19. Preserve merge ancestry and review CI on each final head. The follow-up depends on all three. Source approval does not authorize deployment or DNS changes.
+The original sequence #17–#20 is complete; #21 and #22 are also merged. Preserve the existing reviewed application/image rather than redeploying preparation artifacts. Source approval alone does not authorize future deployment, DNS or actual customer activation changes.
 
 Deploy the new commercial runtime and OS gateway separately from development previews. The OS gateway requires both a verified Cloudflare Access JWT and native application authentication. Create the Access application/policy before attaching the OS hostname. The existing shop custom-domain mapping can stay in place; update its Worker only after the runtime checks pass. Root/www continue using their current contact-only Worker.
 
 Exact current DNS preconditions, private artifact manifests, costs, API payloads and rollback records belong in the private launch package. Only the OS CNAME is replaced by a Cloudflare Workers Custom Domain. No manual CNAME to workers.dev, nameserver change, apex/www change or email record edit is required. Recheck the full protected-record fingerprint before and after applying the plan.
 
-The full cross-module run passed 441 tests. The new operator-upload/customer-request browser flow and the storefront/operator boundary browser test also passed. The commercial target compiled both Next.js applications successfully. This workspace's 8 GB disk and Docker VFS copying prevented a local container startup/export; that is not native hosted-database evidence. The reviewed GitHub workflow separately verifies the compiled synthetic runtime and closed commercial startup gate. After deployment approval, dispatch `Greenfield verification` on the exact reviewed commit with `export_commercial_image=true`; its one-day artifact contains the tested commercial target. Preview export is a separate input and stays off. Record the exported archive and actual registry manifest digest before deployment; a Docker image/config digest is not a registry manifest digest. Current checks and final browser regression evidence are tracked in [PR #20](https://github.com/SEM-Admin/twelvespec-platform/pull/20).
+Current evidence supersedes the original 441-test preparation checkpoint: 451 tests passed on December 10, along with 21 actual hosted ordering checks and 11 hosted security checks. The image is deployed by immutable registry manifest digest and the restricted native candidate connection is verified. The December 11 encrypted snapshot/local restore recovered 122 tables, 356 records and exact binary assets with 404 validated foreign keys. This local drill is not scheduled durable production recovery. See the [dated source/deployment and verification receipt](HOSTED_SYNTHETIC_2026-12-11.md). Rebuilding/exporting the same reviewed image is unnecessary for owner acceptance; any future image must retain its own source, CI and digest evidence.
 
-Rollback shop to its preserved branded contact-only Worker. Keep OS Access protected; restore its prior CNAME only as an explicitly reviewed legacy rollback. Retain the old Vercel deployment during the acceptance window, but the Cloudflare candidate never proxies to it. Roll back compatible application images without dropping, reseeding or downgrading the database. Restore data into an isolated recovery project and validate it before a credential switch. Provider daily backups omit custom-role passwords, so credential recovery/rotation is a separate required step.
+Rollback shop to its preserved branded contact-only Worker. Keep OS Access protected; restore its prior CNAME only as an explicitly reviewed legacy rollback. The Cloudflare application does not proxy to Vercel. Roll back compatible application images without dropping, reseeding or downgrading the database. Validate data recovery in an isolated target before a credential switch. The current owner decision keeps both new projects Free: no Pro purchase, project transfer or paid recovery project is authorized. Provider-managed production backups are not verified; custom-role credential recovery/rotation is a separate required step.
 
 The ordering gateway also serves the preserved branded contact homepage on a runtime failure for root GET/HEAD requests. Failed order submissions, health checks, private store pages and administrative requests keep their failure status; they are never replaced by a successful contact page or a false order receipt.
