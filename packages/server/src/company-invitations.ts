@@ -17,27 +17,27 @@ type NativeIdentity={id:string;email:string};
 const inputSchema=z.object({storeId:z.uuid(),email:z.email().max(254).transform(v=>v.toLowerCase()),name:z.string().trim().min(1).max(120)}).strict();
 const tokenSchema=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
-const privateHeaders={'Cache-Control':'private, no-store','Vary':'Cookie, x-workspace-id','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
+export const privateHeaders={'Cache-Control':'private, no-store','Vary':'Cookie, x-workspace-id','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
 
-function runtimeCheck(){if(process.env.TWELVESPEC_ENV==='production'&&!['quote-pilot','synthetic-pilot'].includes(storefrontMode()))fail('COMMERCIAL_INTAKE_PAUSED',503);}
+export function runtimeCheck(){if(process.env.TWELVESPEC_ENV==='production'&&!['quote-pilot','synthetic-pilot'].includes(storefrontMode()))fail('COMMERCIAL_INTAKE_PAUSED',503);}
 function parse<T>(schema:z.ZodType<T>,value:unknown):T{const result=schema.safeParse(value);if(!result.success)fail('INVITATION_INPUT_INVALID',400);return result.data;}
-function storefrontOrigin(){
+export function storefrontOrigin(){
  const url=new URL(process.env.SHOP_ORIGIN??'http://localhost:3000');
  if(url.username||url.password||url.pathname!=='/'||url.search||url.hash||!['http:','https:'].includes(url.protocol)||(process.env.TWELVESPEC_ENV==='production'&&url.protocol!=='https:'))fail('STOREFRONT_ORIGIN_REQUIRED',503);
  return url.origin;
 }
-async function serviceTransaction<T>(fn:(tx:Tx)=>Promise<T>){
+export async function serviceTransaction<T>(fn:(tx:Tx)=>Promise<T>){
  // This stays in the trusted authentication service, using the same restricted
  // server login as Better Auth. Never grant auth writes to ts_runtime or buyers.
  const tx=await pool().connect();try{await tx.query('begin');const result=await fn(tx);await tx.query('commit');return result;}catch(error){await tx.query('rollback');throw error;}finally{tx.release();}
 }
-async function operatorScope(tx:Tx,a:Actor){
+export async function operatorScope(tx:Tx,a:Actor){
  if(!['owner','store_admin'].includes(a.role))fail('STORE_ADMIN_REQUIRED',403);
  const member=(await tx.query('select role from public.memberships where tenant_id=$1 and workspace_id=$2 and user_id=$3 for share',[a.tenantId,a.workspaceId,a.userId])).rows[0];
  if(member?.role!==a.role)fail('MEMBERSHIP_REQUIRED',403);
  await tx.query("select set_config('ts.tenant',$1,true),set_config('ts.workspace',$2,true),set_config('ts.user',$3,true),set_config('ts.role',$4,true)",[a.tenantId,a.workspaceId,a.userId,a.role]);
 }
-async function scopedStore(tx:Tx,a:Actor,storeId:string){
+export async function scopedStore(tx:Tx,a:Actor,storeId:string){
  await lockStorePolicy(tx,a,storeId);
  const store=(await tx.query('select * from app.stores where tenant_id=$1 and workspace_id=$2 and id=$3',[a.tenantId,a.workspaceId,storeId])).rows[0] as Row|undefined;
  if(!store)fail('NOT_FOUND',404);checkStoreWindow(store);

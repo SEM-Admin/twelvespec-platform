@@ -1,0 +1,32 @@
+import {randomUUID} from 'node:crypto';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {chromium,expect,type BrowserContext} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {loadEnv} from './env';
+async function main(){
+ loadEnv();const fixture=JSON.parse(readFileSync('.local/company-store-fixture.json','utf8')),shop='http://localhost:3000',os='http://localhost:3001';
+ if(!['localhost','127.0.0.1'].includes(new URL(process.env.DATABASE_URL??'').hostname))throw Error('LOCAL_SYNTHETIC_BROWSER_ONLY');
+ const browser=await chromium.launch({headless:true,...(existsSync('/usr/bin/chromium')?{executablePath:'/usr/bin/chromium',args:['--no-sandbox']}:{} )}),contexts:BrowserContext[]=[],errors:string[]=[];
+ try{
+  const operator=await browser.newContext({viewport:{width:1440,height:1000}});contexts.push(operator);expect((await operator.request.post(os+'/api/auth/sign-in/email',{headers:{origin:os},data:{email:'owner@demo.twelvespec.test',password:process.env.TWELVESPEC_DEMO_PASSWORD??'TwelveSpec-Demo-2026!'}})).status()).toBe(200);
+  const email=randomUUID()+'@recovery.example.test',oldPassword='Synthetic-Buyer-Old-Password-2026!',newPassword='Synthetic-Buyer-New-Password-2026!';
+  const invitation=await operator.request.post(os+'/api/company-invitations',{headers:{origin:os},data:{action:'create',input:{storeId:fixture.storeId,email,name:'SYNTHETIC Recovery Buyer'}}});expect(invitation.status()).toBe(200);const url=(await invitation.json()).invitationUrl,token=new URLSearchParams(new URL(url).hash.slice(1)).get('invitation');
+  const oldBuyer=await browser.newContext();contexts.push(oldBuyer);expect((await oldBuyer.request.post(shop+'/api/company-invitations/accept',{headers:{origin:shop},data:{action:'accept',token,password:oldPassword}})).status()).toBe(200);
+  expect((await oldBuyer.request.post(shop+'/api/auth/sign-in/email',{headers:{origin:shop},data:{email,password:oldPassword}})).status()).toBe(200);expect((await oldBuyer.request.get(shop+'/api/session')).status()).toBe(200);
+  const page=await operator.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(os+'/stores',{waitUntil:'domcontentloaded',timeout:120000});const panel=page.locator('.recovery-panel');await expect(panel.getByRole('heading',{name:'Customer account recovery',exact:true})).toBeVisible({timeout:30000});
+  await panel.getByLabel('Recovery company store',{exact:true}).selectOption(fixture.storeId);await panel.getByLabel('Registered buyer email',{exact:true}).fill(email);await panel.getByLabel('Verification reference',{exact:true}).fill('SYNTHETIC support case browser 001');await panel.getByLabel('Your operator password',{exact:true}).fill(process.env.TWELVESPEC_DEMO_PASSWORD??'TwelveSpec-Demo-2026!');await panel.getByRole('checkbox').check();await panel.getByRole('button',{name:'Create recovery link',exact:true}).click();
+  const link=panel.getByLabel('Private recovery link',{exact:true});await expect(link).toBeVisible();const recoveryUrl=await link.inputValue();expect(new URL(recoveryUrl).pathname).toBe('/recover');const recoveryToken=new URLSearchParams(new URL(recoveryUrl).hash.slice(1)).get('recovery');
+  await panel.getByRole('button',{name:'Hide recovery link',exact:true}).click();await expect(panel.getByLabel('Your operator password',{exact:true})).toHaveValue('');await page.screenshot({path:'.local/customer-recovery-os.png',fullPage:true});
+  const recovering=await browser.newContext({viewport:{width:390,height:844}});contexts.push(recovering);const recovery=await recovering.newPage(),requests:string[]=[];recovery.on('pageerror',e=>errors.push(e.message));recovery.on('request',r=>requests.push(r.url()));await recovery.goto(recoveryUrl,{waitUntil:'domcontentloaded',timeout:120000});await expect(recovery.getByLabel('New password',{exact:true})).toBeVisible();expect(new URL(recovery.url()).hash).toBe('');expect(await recovery.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)).toBe(false);
+  const axe=await new AxeBuilder({page:recovery} as unknown as ConstructorParameters<typeof AxeBuilder>[0]).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(axe.violations.map(v=>v.id)).toEqual([]);await recovery.screenshot({path:'.local/customer-recovery-mobile.png',fullPage:true});
+  await recovery.getByLabel('New password',{exact:true}).fill(newPassword);await recovery.getByLabel('Confirm new password',{exact:true}).fill(newPassword);await recovery.getByRole('button',{name:'Save new password',exact:true}).click();await expect(recovery.getByRole('heading',{name:'Your password has been changed.',exact:true})).toBeVisible();
+  expect((await oldBuyer.request.get(shop+'/api/session')).status()).toBe(401);expect((await oldBuyer.request.get(shop+'/api/company-store?slug='+fixture.slug)).status()).toBe(401);
+  const reused=await recovering.request.post(shop+'/api/customer-recovery/complete',{headers:{origin:shop},data:{action:'complete',token:recoveryToken,password:oldPassword}});expect(reused.status()).toBe(410);
+  expect((await recovering.request.post(shop+'/api/auth/sign-in/email',{headers:{origin:shop},data:{email,password:oldPassword}})).status()).toBe(401);
+  expect((await recovering.request.post(shop+'/api/auth/sign-in/email',{headers:{origin:shop},data:{email,password:newPassword}})).status()).toBe(200);
+  await recovery.goto(shop+'/'+fixture.slug,{waitUntil:'domcontentloaded'});await expect(recovery.getByRole('heading',{name:'SYNTHETIC Northwind Team',exact:true})).toBeVisible();expect((await recovering.request.get(shop+'/api/company-store?slug='+fixture.slug)).status()).toBe(200);
+  expect(requests.every(url=>!url.includes('#recovery='))).toBe(true);expect(errors).toEqual([]);
+  const result={scope:'LOCAL_SYNTHETIC_NEXT_APPS',deployed:false,operatorIdentityAttestation:true,operatorPasswordReauthenticated:true,manualDeliveryOnly:true,fragmentRemoved:true,secretAbsentFromRequestUrls:true,mobilePasswordChange:true,allOldSessionsRevoked:true,oldPasswordRejected:true,newPasswordSignedIn:true,companyAccessPreserved:true,singleUse:true,accessibilityViolations:0,pageErrors:0};writeFileSync('.local/customer-recovery-browser.json',JSON.stringify(result,null,2)+'\n',{mode:0o600});console.log(JSON.stringify(result));
+ }finally{for(const c of contexts)await c.close();await browser.close();}
+}
+main().catch(e=>{console.error(e instanceof Error?e.message.replace(/#recovery=[A-Za-z0-9_-]+/g,'#recovery=[REDACTED]'):'RECOVERY_BROWSER_FAILED');process.exitCode=1;});

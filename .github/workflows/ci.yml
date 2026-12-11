@@ -56,6 +56,9 @@ jobs:
             .local/company-invitation-browser.json
             .local/company-invitation-os.png
             .local/company-invitation-mobile.png
+            .local/customer-recovery-browser.json
+            .local/customer-recovery-os.png
+            .local/customer-recovery-mobile.png
             .local/company-store-browser.json
             .local/company-store-desktop.png
             .local/company-store-mobile.png
@@ -76,6 +79,37 @@ jobs:
             .local/commercial-contact/worker.mjs
             .local/commercial-contact/worker-metadata.json
             .local/commercial-contact/manifest.json
+  verify-backup:
+    # Ephemeral public-repository runner and local synthetic database only.
+    # No backup/live-project credentials, R2 or SMTP are available to this job.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-backup-drill-only
+        ports:
+          - 127.0.0.1:55434:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: bash infra/backup/install-restic.sh "$RUNNER_TEMP/restic"
+      - run: echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: echo '/usr/lib/postgresql/17/bin' >> "$GITHUB_PATH"
+      - run: node --import tsx scripts/test-backup.ts
+        env:
+          DATABASE_URL: postgresql://postgres:local-backup-drill-only@127.0.0.1:55434/postgres
+      - run: python3 -m unittest discover -s tests/backup -p 'test_*.py'
   verify-container:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

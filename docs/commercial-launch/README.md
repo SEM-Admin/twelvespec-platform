@@ -71,3 +71,7 @@ Original V1/CMS/CIA requirements remain tracked separately. They must not be sil
 - [ ] Automatic allowance enforcement/manager automation, live payments and automatic purchasing: outside this first pilot and not activated.
 
 See [deployment boundaries](DEPLOYMENT.md), [exact domain/rollback procedure](DOMAIN_AND_ROLLBACK.md) and the dated verification receipt for current results. Source/test completion does not imply that the new hostnames are deployed or that the complete V1 platform is accepted.
+
+## Prepared P0 recovery work
+
+[Customer account recovery](CUSTOMER_RECOVERY.md) describes the existing-account/operator-assisted flow and its automated coverage. [Backup and recovery](BACKUP_RECOVERY.md) contains the inactive daily/30-day/monthly proposal and its owner activation requirements. [Human fulfillment handoffs](HUMAN_FULFILLMENT.md) separates actual external evidence from the still-simulated payment, purchasing and carrier commands. These additions do not themselves deploy an image, enable a backup service or activate actual customers.

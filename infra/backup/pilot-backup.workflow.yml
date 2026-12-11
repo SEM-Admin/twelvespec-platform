@@ -1,0 +1,108 @@
+# INACTIVE TEMPLATE. Not in .github/workflows. No jobs, services, emails or cloud
+# resources are enabled by merging this file. Requires a separate activation PR.
+name: Approved pilot backup and recovery
+on:
+  schedule:
+    - cron: '17 9 * * *'    # Daily 09:17 UTC (03:17 CST / 04:17 CDT).
+    - cron: '47 10 1 * *'  # First day of month, after that day's backup.
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [backup, recovery]
+        default: backup
+        required: true
+permissions:
+  contents: read
+jobs:
+  backup:
+    if: vars.TWELVESPEC_BACKUP_APPROVED == '1' && (github.event.schedule == '17 9 * * *' || inputs.operation == 'backup')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: crudysupwmhfdmedzbnb
+            environment: pilot-backup-candidate
+          - project: mtihnarlkprmyahbxlrl
+            environment: pilot-backup-development
+    environment: ${{ matrix.environment }}
+    concurrency:
+      group: pilot-backup-${{ matrix.project }}
+      cancel-in-progress: false
+    env:
+      TWELVESPEC_BACKUP_APPROVED: ${{ vars.TWELVESPEC_BACKUP_APPROVED }}
+      BACKUP_PROJECT_REF: ${{ matrix.project }}
+      PGHOST: ${{ secrets.PGHOST }}
+      PGPORT: '5432'
+      PGUSER: ${{ secrets.PGUSER }}
+      PGPASSWORD: ${{ secrets.PGPASSWORD }}
+      PGDATABASE: postgres
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: system
+      RESTIC_REPOSITORY: s3:https://4ec2144c2d67567d5fed301d0db45ea8.r2.cloudflarestorage.com/twelvespec-pilot-backups/${{ matrix.project }}
+      RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: bash infra/backup/install-restic.sh "$RUNNER_TEMP/restic"
+      - run: echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: echo '/usr/lib/postgresql/17/bin' >> "$GITHUB_PATH"
+      - name: Verify available PostgreSQL 17 tools
+        run: pg_dump --version | grep -q ' 17\.'
+      - run: bash infra/backup/backup.sh
+  recovery:
+    if: vars.TWELVESPEC_BACKUP_APPROVED == '1' && (github.event.schedule == '47 10 1 * *' || inputs.operation == 'recovery')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: crudysupwmhfdmedzbnb
+            environment: pilot-recovery-candidate
+          - project: mtihnarlkprmyahbxlrl
+            environment: pilot-recovery-development
+    environment: ${{ matrix.environment }}
+    concurrency:
+      group: pilot-backup-${{ matrix.project }}
+      cancel-in-progress: false
+    env:
+      TWELVESPEC_BACKUP_APPROVED: ${{ vars.TWELVESPEC_BACKUP_APPROVED }}
+      BACKUP_PROJECT_REF: ${{ matrix.project }}
+      RESTIC_REPOSITORY: s3:https://4ec2144c2d67567d5fed301d0db45ea8.r2.cloudflarestorage.com/twelvespec-pilot-backups/${{ matrix.project }}
+      RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_READ_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_READ_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: bash infra/backup/install-restic.sh "$RUNNER_TEMP/restic"
+      - run: echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: bash infra/backup/verify-restore.sh
+  notify-owner:
+    if: always() && vars.TWELVESPEC_BACKUP_APPROVED == '1' && (needs.backup.result == 'failure' || needs.recovery.result == 'failure' || needs.backup.result == 'cancelled' || needs.recovery.result == 'cancelled')
+    needs: [backup, recovery]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: pilot-backup-notifications
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 infra/backup/notify-failure.py
+        env:
+          TWELVESPEC_BACKUP_APPROVED: ${{ vars.TWELVESPEC_BACKUP_APPROVED }}
+          BACKUP_ALERT_EMAIL: ${{ secrets.OWNER_ALERT_EMAIL }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
