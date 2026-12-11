@@ -92,7 +92,7 @@ jobs:
         ports:
           - 127.0.0.1:55434:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -104,8 +104,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: bash infra/backup/install-restic.sh "$RUNNER_TEMP/restic"
+      - run: bash infra/backup/install-postgres-tools.sh "$RUNNER_TEMP/pg17"
       - run: echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - run: echo '/usr/lib/postgresql/17/bin' >> "$GITHUB_PATH"
+      - run: echo "$RUNNER_TEMP/pg17" >> "$GITHUB_PATH"
       - run: node --import tsx scripts/test-backup.ts
         env:
           DATABASE_URL: postgresql://postgres:local-backup-drill-only@127.0.0.1:55434/postgres

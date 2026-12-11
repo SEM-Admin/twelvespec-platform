@@ -52,8 +52,9 @@ jobs:
           ref: main
           persist-credentials: false
       - run: bash infra/backup/install-restic.sh "$RUNNER_TEMP/restic"
+      - run: bash infra/backup/install-postgres-tools.sh "$RUNNER_TEMP/pg17"
       - run: echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - run: echo '/usr/lib/postgresql/17/bin' >> "$GITHUB_PATH"
+      - run: echo "$RUNNER_TEMP/pg17" >> "$GITHUB_PATH"
       - name: Verify available PostgreSQL 17 tools
         run: pg_dump --version | grep -q ' 17\.'
       - run: bash infra/backup/backup.sh
