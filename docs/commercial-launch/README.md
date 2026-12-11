@@ -2,11 +2,11 @@
 
 Controlling launch scope: [issue #16](https://github.com/SEM-Admin/twelvespec-platform/issues/16) and the owner's December 8 priority update. Reuse this repository, both Next.js interfaces, PostgreSQL, existing stores/catalog/media, private CRM/requests and Sales commitments. The first release may be contact-only or a human-reviewed order-request pilot. Full payments, advanced allowances, automatic purchasing, comprehensive catalogs and unrelated platform work do not block this bounded release.
 
-**The branded contact websites are live at [twelvespec.com](https://twelvespec.com) and [shop.twelvespec.com](https://shop.twelvespec.com).** www redirects to the primary website. Both changes received explicit owner approval. See the [current hosted receipt](HOSTED_PHASE2_2026-12-08.md); company ordering and the OS cutover remain gated.
+**The branded contact websites are live at [twelvespec.com](https://twelvespec.com) and [shop.twelvespec.com](https://shop.twelvespec.com).** www redirects to the primary website. Protected Commerce OS is also on Cloudflare. The private request/quote workflow is deployed in synthetic-only scope; actual customer activation remains gated. See the [December 11 operating receipt](HOSTED_SYNTHETIC_2026-12-11.md) and [current Phase 2 checklist](ORDERING_PHASE2.md). The original deployment approvals have already been applied.
 
 The owner now intends to replace the legacy website. Its restoration is not a launch gate. Preserve existing DNS until the exact deployment/DNS diff is approved, and preserve every email/verification record. Prepare separate Cloudflare production resources; do not relabel or unprotect the development previews. Actual customer names, artwork, supplier costs, credentials, DNS exports and orders stay out of this public repository. Tests use fictitious companies and generated data.
 
-## Verified starting point
+## Historical starting point
 
 - Main `739cd08335d4903d24599e27401c7228caa19a87`; December 4 hosted receipt proves the approved development database, private byte-backed artwork, explicit QC and corrected worker. This is development evidence, not production approval.
 - The owner domain is an active full Cloudflare zone. Phase 1 added only the approved shop Worker custom domain. The separately approved phase 2 replaced only the two apex/www web records; all 10 other records, including email, OS and shop DNS, were verified unchanged. The OS hostname still points to Vercel; its replacement belongs in the separate approval diff. Private DNS JSON and BIND exports are retained outside Git.
@@ -62,10 +62,12 @@ Original V1/CMS/CIA requirements remain tracked separately. They must not be sil
 - [ ] Approved real logo/artwork, exact authorized assortment and reviewed decorated selling prices. Current browser collection is synthetic.
 - [x] Reusable administrator invitations and buyer password setup implemented and verified with synthetic identities; no outbound email.
 - [ ] Production account onboarding activation and approved private company users. Demo identities are not authorized customer accounts.
-- [ ] Approved isolated production database, restricted credentials, verified production-target cold start/recovery and real-data authorization.
+- [x] Separate approved candidate database, restricted credentials and verified native cold start/persistence with an encrypted synthetic local-recovery drill.
+- [ ] Scheduled durable production recovery, customer account recovery and actual data authorization.
 - [x] Approved phase-1 contact shop deployed; actual custom-domain HTTPS and original DNS preservation verified.
 - [x] Separately approved apex/www cutover and consistent TwelveSpec branding externally verified on both public sites.
-- [ ] Commercial runtime/data activation, new OS Access application and Vercel cutover.
+- [x] Separate commercial runtime in synthetic scope, exact-host OS Access application and approved OS cutover away from Vercel.
+- [ ] Actual customer data/ordering activation after the remaining gates pass.
 - [ ] Automatic allowance enforcement/manager automation, live payments and automatic purchasing: outside this first pilot and not activated.
 
 See [deployment boundaries](DEPLOYMENT.md), [exact domain/rollback procedure](DOMAIN_AND_ROLLBACK.md) and the dated verification receipt for current results. Source/test completion does not imply that the new hostnames are deployed or that the complete V1 platform is accepted.
