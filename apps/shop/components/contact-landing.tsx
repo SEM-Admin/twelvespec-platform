@@ -7,7 +7,7 @@ const categories=[
  {id:'gifts',name:'Gifts & Kits',description:'Client gifts, employee kits and curated bundles.',alt:'Illustrative boxed gift set with notebook and drinkware'},
  {id:'events',name:'Print & Events',description:'Print materials, tents, signage and displays.',alt:'Illustrative unoccupied branded event display with canopy and banners'},
 ];
-function Brand(){return <a href="/" className="cl-brand" aria-label="TwelveSpec home"><span className="cl-logo-frame"><img src="/commercial-media/twelvespec-logo.png" width="1800" height="900" alt="TwelveSpec — Print • Promo • Apparel"/></span></a>;}
+function Brand(){return <a href="/" className="cl-brand" aria-label="TwelveSpec home"><span className="cl-logo-frame"><img src="/commercial-media/twelvespec-logo.png" width="1800" height="900" alt="TwelveSpec: Print • Promo • Apparel"/></span></a>;}
 /** Database-free public contact page. Quote details remain in the browser until the visitor chooses to open an email draft. */
 export default function ContactLanding({email,subject='TwelveSpec project enquiry',synthetic=false}:ContactLandingProps){
  const mail=`mailto:${email}?subject=${encodeURIComponent(subject)}`;

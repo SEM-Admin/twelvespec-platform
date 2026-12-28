@@ -13,6 +13,7 @@ try{
   const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   const response=await page.goto(origin,{waitUntil:'networkidle'});if(response.status()!==200)throw Error('CONTACT_HTTP_FAILED');
   await page.getByRole('heading',{name:'Made to Spec. Built to Impress.'}).waitFor();
+  if((await page.title()).includes('\u2014')||(await page.locator('.cl-site').innerText()).includes('\u2014')||(await page.locator('.cl-header img').getAttribute('alt'))?.includes('\u2014'))throw Error('CONTACT_COPY_EM_DASH');
   if(!(await page.locator('.cl-contact a').getAttribute('href')).startsWith('mailto:hello@twelvespec.com?'))throw Error('CONTACT_EMAIL_INCORRECT');
   if(await page.locator('.cl-header img[src="/commercial-media/twelvespec-logo.png"]').count()!==1)throw Error('APPROVED_TWELVESPEC_LOGO_REQUIRED');
   if(await page.locator('script:not([src="/commercial-media/quote-draft.js"])').count())throw Error('UNAPPROVED_SCRIPT');

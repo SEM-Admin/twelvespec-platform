@@ -15,7 +15,7 @@ if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.port||origin.search
 mkdirSync(destination,{recursive:true,mode:0o700});
 const escape=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const body=renderToStaticMarkup(createElement(ContactLanding,contact));
-const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Branded apparel, print and merchandise. Contact TwelveSpec for a reviewed project quote."><title>TwelveSpec — Print • Promo • Apparel</title><link rel="canonical" href="'+escape(origin.origin)+'/"><link rel="stylesheet" href="/commercial-contact.css"></head><body>'+body+'</body></html>\n';
+const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Custom print, promotional products and branded apparel. Contact TwelveSpec for a reviewed project quote."><title>TwelveSpec | Print • Promo • Apparel</title><link rel="canonical" href="'+escape(origin.origin)+'/"><link rel="stylesheet" href="/commercial-contact.css"></head><body>'+body+'</body></html>\n';
 const css='html,body{margin:0;padding:0}html{scroll-behavior:smooth}'+readFileSync(resolve(root,'apps/shop/app/contact-landing.css'),'utf8');
 const files:Record<string,string>={'index.html':html,'commercial-contact.css':css,'robots.txt':'User-agent: *\nAllow: /\n'};
 const binaryMedia=['commercial-media/twelvespec-logo.png','commercial-media/hero-products.webp','commercial-media/product-collection.webp'];
