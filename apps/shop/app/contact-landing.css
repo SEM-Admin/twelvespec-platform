@@ -1,4 +1,4 @@
-/* Approved neutral/vermilion palette; existing TwelveSpec mark geometry. See docs/website-content-studio/02-design-comparison.md and IMPLEMENTATION.md. */
+/* Preserve the approved neutral/vermilion page palette; use the approved Print · Promo · Apparel contact lockup. */
 .cl-site{--cl-ink:#17191b;--cl-paper:#fff;--cl-subtle:#f5f6f7;--cl-accent:#ff3f1a;background:var(--cl-paper);color:var(--cl-ink);font-family:Inter,'Helvetica Neue',Arial,sans-serif;line-height:1.55;min-height:100vh}
 .cl-site *{box-sizing:border-box}
 .cl-site a{color:inherit;text-decoration:none}
@@ -8,12 +8,9 @@
 .cl-skip:focus{top:8px}
 .cl-preview{padding:9px;text-align:center;background:var(--cl-subtle);font-size:13px}
 .cl-header{max-width:1400px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:26px 5%;gap:24px;border-bottom:1px solid #dde1e6}
-.cl-site .cl-brand{display:flex;align-items:center;font-size:29px;letter-spacing:-1.6px;font-weight:750;line-height:1;text-decoration:none}
-.cl-site .cl-brand>span:not(.brand-symbol){font-weight:450}
-.cl-site .brand-symbol{display:grid;grid-template-columns:8px 8px;grid-template-rows:8px 8px;gap:3px;transform:rotate(-10deg);margin-right:11px}
-.cl-site .brand-symbol span{background:currentColor;border-radius:1px}
-.cl-site .brand-symbol span:nth-child(2){border-radius:1px 6px 1px 1px}
-.cl-site .brand-symbol span:nth-child(3){border-radius:1px 1px 1px 6px}
+.cl-site .cl-brand{display:flex;align-items:center;min-width:0;min-height:44px;line-height:0;text-decoration:none}
+.cl-header .cl-brand{width:320px;flex:0 1 320px}
+.cl-site .cl-brand-lockup{display:block;width:100%;height:auto}
 .cl-link{font-weight:650;font-size:14px;min-height:44px;display:flex;align-items:center;gap:20px}
 .cl-hero{max-width:1400px;padding:65px 5% 76px;margin:auto;display:grid;grid-template-columns:1.05fr 1fr;gap:7%;align-items:center}
 .cl-eyebrow{font-size:11px;font-weight:750;letter-spacing:2px}
@@ -48,7 +45,7 @@
 .cl-button-light:hover{background:#ff795e}
 .cl-closing>p:last-child{font-size:14px;color:#dde1e6;margin-top:20px}
 .cl-footer{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:25px 5%;font-size:14px;border-top:1px solid #dde1e6}
-.cl-footer .cl-brand{font-size:25px}
+.cl-footer .cl-brand{width:270px;max-width:100%;flex:0 1 270px}
 .cl-closing a:focus-visible{outline-color:white}
 .cl-footer a{text-decoration:underline}
 .cl-footer>span:last-child{color:#545b64}
@@ -61,7 +58,8 @@
 .cl-header{padding-top:20px;padding-bottom:20px}
 }
 @media(max-width:620px){.cl-header{gap:12px;padding:18px 6%}
-.cl-site .cl-brand{font-size:26px}
+.cl-header .cl-brand{width:240px;flex:0 1 240px}
+.cl-header .cl-link{flex:none}
 .cl-link{font-size:0;gap:0}
 .cl-link span{font-size:26px}
 .cl-link:before{content:'Contact';font-size:14px;margin-right:10px}
