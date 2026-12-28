@@ -1,0 +1,44 @@
+// Request preferences, not validated supplier SKU combinations, prices, or availability.
+// This catalog is an owner-review preview, not an approved production assortment.
+export const categories = ['All print','Marketing materials','Business stationery','Labels & packaging','Signs & displays'] as const;
+export type Field = { key:string; label:string; options:readonly string[] };
+export type Family = { id:string; name:string; category:typeof categories[number]; description:string; image:number; fields:Field[]; quantities:number[] };
+const field=(key:string,label:string,...options:string[]):Field=>({key,label,options});
+const size=(...values:string[])=>field('size','Finished size',...values,'Custom size');
+const stock=(...values:string[])=>field('stock','Paper / material',...values);
+const finish=(...values:string[])=>field('finish','Finish',...values);
+const sides=field('sides','Printed sides','Front only','Front and back');
+const paperFinish=finish('Matte','Gloss','Uncoated','Soft touch');
+const paperQty=[100,250,500,1000,2500,5000];
+const largeQty=[1,2,5,10,25,50];
+export const families:Family[]=[
+ {id:'business-cards',name:'Business cards',category:'Business stationery',description:'Classic cards and premium finishes for a confident first impression.',image:0,fields:[size('3.5 × 2 in','2 × 2 in'),stock('14 pt cardstock','16 pt cardstock','18 pt cardstock','Premium thick stock'),paperFinish,sides,field('corners','Corners','Square','Rounded')],quantities:paperQty},
+ {id:'postcards',name:'Postcards',category:'Marketing materials',description:'Promotions, announcements and direct mail.',image:1,fields:[size('4 × 6 in','5 × 7 in','6 × 9 in','8.5 × 5.5 in'),stock('14 pt cardstock','16 pt cardstock','18 pt cardstock'),paperFinish,sides,field('mailing','Mailing','Print only','Discuss mailing')],quantities:paperQty},
+ {id:'flyers',name:'Flyers & sell sheets',category:'Marketing materials',description:'Product launches, sales sheets and event handouts.',image:2,fields:[size('5.5 × 8.5 in','8.5 × 11 in','8.5 × 14 in','11 × 17 in'),stock('80 lb text','100 lb gloss text','Cover stock'),paperFinish,sides],quantities:[25,50,...paperQty]},
+ {id:'brochures',name:'Brochures',category:'Marketing materials',description:'Folded information pieces for services and campaigns.',image:3,fields:[field('flatSize','Flat size before folding','8.5 × 11 in','8.5 × 14 in','11 × 17 in','Custom size'),stock('80 lb text','100 lb gloss text','100 lb cover'),paperFinish,sides,field('fold','Fold','Half fold','Tri-fold','Z-fold','Gate fold','Other fold')],quantities:[25,50,...paperQty]},
+ {id:'booklets',name:'Booklets & catalogs',category:'Marketing materials',description:'Multi-page print for catalogs, programs and guides.',image:4,fields:[size('5.5 × 8.5 in','8.5 × 11 in'),field('pages','Total pages (including cover)','8','12','16','20','24','32','48','64','Other page count'),stock('80 lb text','100 lb text'),field('cover','Cover','Self cover','Separate heavier cover'),field('binding','Binding','Saddle stitch','Perfect binding','Wire binding'),paperFinish],quantities:[25,50,...paperQty]},
+ {id:'folders',name:'Presentation folders',category:'Business stationery',description:'Keep sales materials and client documents together.',image:5,fields:[size('6 × 9 in','9 × 12 in'),stock('14 pt cardstock','16 pt cardstock'),paperFinish,field('pockets','Pockets','One pocket','Two pockets'),field('cardSlit','Business card slit','Yes','No')],quantities:paperQty},
+ {id:'stationery',name:'Letterhead & envelopes',category:'Business stationery',description:'Coordinated stationery for everyday business communication.',image:6,fields:[field('type','Product','Letterhead','Envelopes'),size('8.5 × 11 in letterhead','#10 envelope','A7 envelope'),stock('Uncoated writing paper','Premium linen'),sides,field('envelope','Envelope options','Not applicable','Standard','Window','Security tint','Self seal')],quantities:paperQty},
+ {id:'notepads',name:'Notepads',category:'Business stationery',description:'Branded desk pads and meeting essentials.',image:7,fields:[size('4 × 6 in','5.5 × 8.5 in','8.5 × 11 in'),stock('Uncoated writing paper'),field('sheets','Sheets per pad','25','50','100'),field('layout','Layout','Blank','Lined','Custom design'),field('binding','Binding','Top glued','Side glued')],quantities:[25,50,...paperQty]},
+ {id:'roll-labels',name:'Roll labels',category:'Labels & packaging',description:'Product identification, packaging and branded labels.',image:8,fields:[size('2 × 2 in','2 × 3 in','3 × 3 in','4 × 2 in'),field('shape','Shape','Circle','Square','Rectangle','Oval','Custom'),stock('Paper','White BOPP','Clear BOPP','Poly film'),finish('Matte','Gloss'),field('orientation','Roll direction','Please advise','Top first','Bottom first','Left first','Right first')],quantities:paperQty},
+ {id:'stickers',name:'Stickers',category:'Labels & packaging',description:'Individual branded stickers for packaging and giveaways.',image:9,fields:[size('2 × 2 in','3 × 3 in','4 × 4 in'),field('shape','Shape','Circle','Square','Rectangle','Custom contour'),stock('Paper','White vinyl','Clear vinyl'),finish('Matte','Gloss'),field('format','Format','Individual','Sheet')],quantities:paperQty},
+ {id:'hang-tags',name:'Hang tags',category:'Labels & packaging',description:'Retail tags for merchandise, packaging and gifts.',image:10,fields:[field('style','Style preference','Standard','Silk laminated','Brown kraft','Natural','Pearl','Plastic','Suede','Foil','Raised spot UV','Dual raised','Black edge','Bottle neck'),size('1.5 × 3.5 in','1.75 × 3.5 in','2 × 2 in','2 × 3.5 in','2 × 4 in','2 × 5 in','2 × 6 in','3 × 3 in','4 × 6 in'),stock('14 pt cardstock','16 pt cardstock','18 pt cardstock','Kraft cardstock','Plastic'),paperFinish,sides,field('hole','Hole / string','Hole only','Hole and string','No hole')],quantities:paperQty},
+ {id:'vinyl-banners',name:'Vinyl banners',category:'Signs & displays',description:'Flexible signage for events, storefronts and sponsorships.',image:11,fields:[size('2 × 4 ft','3 × 6 ft','4 × 8 ft'),stock('13 oz vinyl','Heavy-duty vinyl','Mesh'),finish('Matte','Gloss'),field('hardware','Finishing','Hems and grommets','Pole pockets','Other'),sides],quantities:largeQty},
+ {id:'retractable-banners',name:'Retractable banners',category:'Signs & displays',description:'Portable branded displays for meetings and trade shows.',image:12,fields:[size('33 × 80 in','36 × 80 in','Tabletop'),stock('Matte banner material','Premium blockout material'),field('hardware','Stand','Standard retractable','Premium retractable','Replacement graphic only'),sides],quantities:largeQty},
+ {id:'yard-signs',name:'Yard signs',category:'Signs & displays',description:'Lightweight signs for directions, events and promotions.',image:13,fields:[size('18 × 24 in','12 × 18 in','24 × 36 in'),stock('4 mm corrugated plastic','6 mm corrugated plastic'),sides,field('hardware','Hardware','H-stake','No stake')],quantities:[5,10,25,50,100,250]},
+ {id:'rigid-signs',name:'Rigid signs',category:'Signs & displays',description:'Mounted graphics for offices, displays and point of sale.',image:14,fields:[size('18 × 24 in','24 × 36 in','24 × 48 in'),stock('Foam board','PVC board','Aluminum composite','Corrugated plastic'),sides,field('mounting','Mounting','None','Drilled holes','Discuss mounting')],quantities:largeQty},
+ {id:'posters',name:'Posters',category:'Signs & displays',description:'Large-format graphics for promotions and events.',image:15,fields:[size('11 × 17 in','18 × 24 in','24 × 36 in'),stock('Gloss poster paper','Matte poster paper','Heavyweight paper'),finish('Matte','Gloss'),sides],quantities:[1,5,10,25,50,100]},
+];
+export type Line = {id:string;familyId:string;quantity:number;preferences:Record<string,string>;notes:string};
+export const findFamily=(id:string)=>families.find(f=>f.id===id);
+export function validateLine(line:Line):boolean {
+ const f=findFamily(line.familyId);
+ if(!f||!Number.isSafeInteger(line.quantity)||line.quantity<1||line.quantity>100000||typeof line.notes!=='string'||line.notes.length>2000)return false;
+ const expected=new Set(f.fields.map(x=>x.key));
+ return Object.keys(line.preferences).every(k=>expected.has(k))&&f.fields.every(field=>typeof line.preferences[field.key]==='string'&&(line.preferences[field.key]==='Not sure'||field.options.includes(line.preferences[field.key])))&&(!Object.values(line.preferences).includes('Custom size')||line.notes.trim().length>0)&&(!Object.values(line.preferences).includes('Other page count')||line.notes.trim().length>0);
+}
+export function summarize(line:Line) {
+ if(!validateLine(line))throw Error('INVALID_PREVIEW_LINE');
+ const f=findFamily(line.familyId)!;
+ return {product:f.name,quantity:line.quantity,requestedSpecifications:Object.fromEntries(f.fields.map(x=>[x.label,line.preferences[x.key]])),notes:line.notes,reviewRequired:true};
+}
