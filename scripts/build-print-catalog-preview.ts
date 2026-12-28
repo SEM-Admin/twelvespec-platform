@@ -1,11 +1,14 @@
 import {buildSync} from 'esbuild';
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {projectCustomerOptions} from './project-print-customer-options';
 const root=process.cwd(),dir=resolve(root,'apps/shop/print-catalog-preview'),out=resolve(root,'.local/print-catalog-preview');
 mkdirSync(out,{recursive:true});
 const img=(path:string,mime:string)=>'data:'+mime+';base64,'+readFileSync(path).toString('base64');
 const optionsFile=resolve(out,'private-options.json');
-const optionSets=existsSync(optionsFile)?JSON.parse(readFileSync(optionsFile,'utf8')).sets:[];
+const internalSets=existsSync(optionsFile)?JSON.parse(readFileSync(optionsFile,'utf8')).sets:[];
+const {customerSets:optionSets,privateMap}=projectCustomerOptions(internalSets);
+writeFileSync(resolve(out,'private-customer-option-map.json'),JSON.stringify(privateMap,null,2),{mode:0o600});
 const js=buildSync({entryPoints:[resolve(dir,'preview.tsx')],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,define:{OPTION_SETS:JSON.stringify(optionSets),PHOTO:JSON.stringify(img(resolve(dir,'print-mockups.webp'),'image/webp')),LOGO:JSON.stringify(img(resolve(root,'apps/shop/public/commercial-media/twelvespec-logo.png'),'image/png')),'process.env.NODE_ENV':'"production"'}}).outputFiles[0].text;
 const css=readFileSync(resolve(dir,'preview.css'),'utf8');
 const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>TwelveSpec | Print catalog preview</title><style>'+css+'</style></head><body><div id="root"></div><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script></body></html>';
