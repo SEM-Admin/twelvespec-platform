@@ -15,7 +15,13 @@ try{
   await page.getByRole('heading',{name:'Good things start with your people.'}).waitFor();
   if(!(await page.getByRole('link',{name:'Request a quote'}).getAttribute('href')).startsWith('mailto:hello@twelvespec.com?'))throw Error('CONTACT_EMAIL_INCORRECT');
   if(await page.locator('form,input,script').count())throw Error('CONTACT_TRANSACTION_OR_SCRIPT_LEAK');
-  if(await page.locator('.cl-header .brand-symbol>span').count()!==4)throw Error('APPROVED_TWELVESPEC_MARK_REQUIRED');
+  const logos=page.getByRole('link',{name:'TwelveSpec home — Print, promo, apparel',exact:true});
+  if(await logos.count()!==2)throw Error('APPROVED_TWELVESPEC_LOCKUP_REQUIRED');
+  for(const logo of await logos.all()){
+   const svg=logo.locator('svg.cl-brand-lockup');
+   if(await svg.count()!==1||await svg.locator('path[fill="#E3421B"]').count()!==1||await svg.locator('path[fill="#0B0B0B"]').count()!==1)throw Error('APPROVED_TWELVESPEC_LOCKUP_COLORS_REQUIRED');
+   const size=await svg.boundingBox();if(!size||size.width<160||size.height<34||size.x<0||size.x+size.width>viewport.width+1)throw Error('CONTACT_LOCKUP_VISIBILITY_REQUIRED');
+  }
   const brand=await page.evaluate(()=>({canvas:getComputedStyle(document.querySelector('.cl-site')).backgroundColor,ink:getComputedStyle(document.querySelector('.cl-site')).color,accent:getComputedStyle(document.querySelector('.cl-copy h1 em')).color}));
   if(brand.canvas!=='rgb(255, 255, 255)'||brand.ink!=='rgb(23, 25, 27)'||brand.accent!=='rgb(255, 63, 26)')throw Error('APPROVED_NEUTRAL_VERMILION_PALETTE_REQUIRED');
   if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1))throw Error('CONTACT_MOBILE_OVERFLOW');
