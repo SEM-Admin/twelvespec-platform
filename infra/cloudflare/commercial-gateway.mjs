@@ -8,7 +8,7 @@ export function commercialOrigin(value){
 }
 function origins(env){const parsed=JSON.parse(env.ALLOWED_ORIGINS??'[]');if(!Array.isArray(parsed)||!parsed.length||parsed.length>5)throw Error('COMMERCIAL_HOSTS_REQUIRED');return parsed.map(commercialOrigin);}
 function secure(response,id,mode){const out=new Response(response.body,response);out.headers.set('X-Content-Type-Options','nosniff');out.headers.set('Referrer-Policy','same-origin');out.headers.set('X-Frame-Options','DENY');out.headers.set('X-Request-ID',id);out.headers.set('X-TwelveSpec-Mode',mode);out.headers.set('Cache-Control','private, no-store');return out;}
-function canShowContact(request,env){return env.APPLICATION==='shop'&&env.TWELVESPEC_STOREFRONT_MODE!=='contact-only'&&env.ASSETS&&['GET','HEAD'].includes(request.method)&&new URL(request.url).pathname==='/';}
+function canShowContact(request,env){return env.APPLICATION==='shop'&&env.TWELVESPEC_STOREFRONT_MODE!=='contact-only'&&env.ASSETS&&['GET','HEAD'].includes(request.method)&&['/','/index.html','/commercial-contact.css','/commercial-media/twelvespec-logo.png','/commercial-media/hero-products.webp','/commercial-media/product-collection.webp','/commercial-media/quote-draft.js','/robots.txt'].includes(new URL(request.url).pathname);}
 /** Separate production entrypoint. Preview protection and origin rules are untouched. */
 export async function commercialGatewayFetch(request,env){
  const id=crypto.randomUUID();
@@ -25,12 +25,12 @@ export async function commercialGatewayFetch(request,env){
   if(env.CANONICAL_ORIGIN){const canonical=commercialOrigin(env.CANONICAL_ORIGIN);if(!allowed.includes(canonical))throw Error('CANONICAL_HOST_NOT_ALLOWED');if(url.origin!==canonical){const target=new URL(url);target.protocol='https:';target.host=new URL(canonical).host;return secure(Response.redirect(target,308),id,'canonical-redirect');}}
   // Preserve live email enquiries while only private synthetic buyer journeys
   // are approved. Private paths still pass through the native approval/auth gates.
-  const syntheticContact=application==='shop'&&env.TWELVESPEC_STOREFRONT_MODE==='synthetic-pilot'&&['/','/index.html','/commercial-contact.css','/robots.txt'].includes(url.pathname);
+  const syntheticContact=application==='shop'&&env.TWELVESPEC_STOREFRONT_MODE==='synthetic-pilot'&&['/','/index.html','/commercial-contact.css','/robots.txt','/commercial-media/twelvespec-logo.png','/commercial-media/hero-products.webp','/commercial-media/product-collection.webp','/commercial-media/quote-draft.js'].includes(url.pathname);
   const contactOnly=application!=='os'&&(application==='web'||env.TWELVESPEC_STOREFRONT_MODE==='contact-only'||syntheticContact);
   if(contactOnly){
    if(!['GET','HEAD'].includes(request.method))return secure(new Response('Online transactions are not open. Please use the contact information on the homepage.',{status:405,headers:{Allow:'GET, HEAD'}}),id,'contact-only');
    if(url.pathname==='/api/health')return secure(Response.json({status:'ok',mode:'contact-only',databaseRequired:false,transactionsEnabled:false}),id,'contact-only');
-   if(!['/','/index.html','/commercial-contact.css','/robots.txt'].includes(url.pathname))return secure(new Response('This page is not available. Visit the homepage to contact TwelveSpec.',{status:url.pathname.startsWith('/api/')?503:404}),id,'contact-only');
+   if(!['/','/index.html','/commercial-contact.css','/robots.txt','/commercial-media/twelvespec-logo.png','/commercial-media/hero-products.webp','/commercial-media/product-collection.webp','/commercial-media/quote-draft.js'].includes(url.pathname))return secure(new Response('This page is not available. Visit the homepage to contact TwelveSpec.',{status:url.pathname.startsWith('/api/')?503:404}),id,'contact-only');
    if(!env.ASSETS)throw Error('CONTACT_ASSETS_REQUIRED');
    const assetUrl=new URL(request.url);if(assetUrl.pathname==='/')assetUrl.pathname='/index.html';
    const response=await env.ASSETS.fetch(new Request(assetUrl,{method:request.method}));
